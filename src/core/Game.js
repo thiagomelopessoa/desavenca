@@ -8,6 +8,7 @@ import { AvatarSprite } from '../render/AvatarSprite.js';
 import { DrawnAvatarSprite } from '../render/DrawnAvatarSprite.js';
 import { FadeTransition } from '../render/FadeTransition.js';
 import { Fog } from '../render/Fog.js';
+import { drawMusicNotes } from '../render/GnomeSprite.js';
 import { Lighting } from '../render/Lighting.js';
 import { loadNameFont, NameTagRenderer } from '../render/NameTag.js';
 import { drawSharingIcon } from '../render/SharingIcon.js';
@@ -25,8 +26,9 @@ import { Viewport } from './Viewport.js';
 // a ordem em que eles trabalham.
 export class Game {
   // callbacks: onMapChange(map), onAssetProblem(name), onTravelError(error)
-  constructor(canvas, { multiplayer, ...callbacks }) {
+  constructor(canvas, { multiplayer, gnome, ...callbacks }) {
     this.multiplayer = multiplayer;
+    this.gnome = gnome; // ver gnome/MusicGnome
     this.callbacks = callbacks;
     this.viewport = new Viewport(canvas);
     this.input = new Input();
@@ -92,6 +94,12 @@ export class Game {
     this.input.isEnabled = !isPaused && this.player !== null;
   }
 
+  // Ponto do mundo sob o ponteiro.
+  getWorldPoint(event) {
+    const { x, y } = this.viewport.fromPage(event.clientX, event.clientY);
+    return { x: x + this.camera.x, y: y + this.camera.y };
+  }
+
   async enter(playerName) {
     await loadNameFont(playerName);
     const player = new Player({
@@ -142,7 +150,10 @@ export class Game {
       if (portal) this.travel(portal);
     }
 
-    if (this.player) this.multiplayer.update(dt);
+    if (this.player) {
+      this.multiplayer.update(dt);
+      this.gnome.update(dt); // depois dos jogadores, porque segue um deles
+    }
 
     const focus = this.player ?? this.restPoint;
     this.eyes.update(dt, focus);
@@ -155,7 +166,9 @@ export class Game {
     const { map, camera, time } = this;
     const { ambience } = map;
     // O jogador local vem por último: o nome dele fica por cima dos outros.
-    const actors = this.player ? [...this.multiplayer.players, this.player] : [];
+    const people = this.player ? [...this.multiplayer.players, this.player] : [];
+    const gnome = this.gnome.actor;
+    const actors = gnome ? [gnome, ...people] : people;
 
     ctx.fillStyle = ambience.tint;
     ctx.fillRect(0, 0, width, height);
@@ -165,7 +178,8 @@ export class Game {
     this.lighting.draw(ctx, { lights: this.getLights(), ambience, camera, time });
     this.eyes.draw(ctx, camera);
     this.vignette.draw(ctx);
-    for (const actor of actors) {
+    if (gnome) drawMusicNotes(ctx, camera, gnome, time);
+    for (const actor of people) {
       this.nameTags.draw(ctx, camera, actor);
       // Com os dois ícones, cada um vai para um lado.
       const offset = actor.isSpeaking && actor.isSharing ? 9 : 0;
@@ -173,6 +187,7 @@ export class Game {
       if (actor.isSharing) drawSharingIcon(ctx, camera, actor, offset);
     }
     this.fade.draw(ctx, width, height);
+    this.gnome.placeScreen((x, y) => this.viewport.toPage(x - camera.x, y - camera.y));
   }
 
   // Luzes do mapa mais um halo em volta de cada pessoa. O dos outros é menor,
@@ -185,6 +200,7 @@ export class Game {
     return [
       ...this.map.lights,
       ...this.multiplayer.players.map((other) => createHalo(other, 44, 0.7)),
+      ...(this.gnome.actor ? [createHalo(this.gnome.actor, 36, 0.7)] : []),
       createHalo(this.player, this.map.ambience.playerLight, 0.95),
     ];
   }

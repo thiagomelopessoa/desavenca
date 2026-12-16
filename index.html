@@ -50,6 +50,7 @@
         <button id="hud-mic" class="button-secondary" type="button" title="Atalho: M">Ligar microfone</button>
         <button id="hud-voice" class="button-secondary" type="button">Voz</button>
         <button id="hud-screen" class="button-secondary" type="button">Mostrar tela</button>
+        <button id="hud-gnome" class="button-secondary" type="button" disabled>Chamar gnomo</button>
         <button id="hud-editor" class="button-secondary" type="button">Avatar</button>
       </div>
     </div>
@@ -90,6 +91,40 @@
 
       <p id="voice-status" class="voice-status" role="status"></p>
       <p id="voice-problem" class="voice-problem" role="alert"></p>
+    </dialog>
+
+    <dialog id="gnome-panel" class="panel" aria-labelledby="gnome-heading">
+      <header class="panel-header">
+        <h2 id="gnome-heading">Gnomo</h2>
+        <button id="gnome-close" class="button-secondary" type="button">Fechar</button>
+      </header>
+
+      <form id="gnome-form" novalidate>
+        <label for="gnome-link">Link do YouTube</label>
+        <div class="gnome-link-row">
+          <input id="gnome-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="gnome-problem" autofocus />
+          <button id="gnome-add" class="button-primary" type="submit">Pedir</button>
+        </div>
+        <p id="gnome-problem" class="voice-problem" role="alert"></p>
+      </form>
+
+      <p id="gnome-now" class="gnome-now" role="status"></p>
+      <div class="gnome-buttons">
+        <button id="gnome-pause" class="button-secondary" type="button">Pausar</button>
+        <button id="gnome-skip" class="button-secondary" type="button">Pular</button>
+        <button id="gnome-screen-toggle" class="button-secondary" type="button">Desligar tela</button>
+      </div>
+
+      <label for="gnome-volume">Seu volume</label>
+      <div class="voice-row">
+        <input id="gnome-volume" type="range" min="0" max="100" step="5" />
+        <output id="gnome-volume-text" for="gnome-volume"></output>
+        <label><input id="gnome-mute" type="checkbox" /> Mudo</label>
+      </div>
+
+      <h3>Fila</h3>
+      <ul id="gnome-queue" class="gnome-queue"></ul>
+      <button id="gnome-dismiss" class="button-secondary" type="button">Mandar embora</button>
     </dialog>
 
     <dialog id="avatar-editor" class="editor" aria-labelledby="editor-title">
@@ -164,6 +199,19 @@
           <button class="button-secondary screen-fullscreen" type="button">Tela cheia</button>
         </header>
         <video autoplay playsinline></video>
+      </section>
+    </template>
+
+    <template id="gnome-screen">
+      <section class="gnome-screen" aria-label="Vídeo do gnomo">
+        <div class="gnome-video"></div>
+        <p class="gnome-title"></p>
+        <p class="gnome-hint" role="status"></p>
+        <div class="gnome-actions">
+          <button class="button-secondary gnome-size" type="button">Aumentar</button>
+          <button class="button-secondary gnome-fullscreen" type="button">Tela cheia</button>
+          <button class="button-secondary gnome-off" type="button">Desligar</button>
+        </div>
       </section>
     </template>
 

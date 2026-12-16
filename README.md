@@ -1,6 +1,6 @@
 # Desavença
 
-Mundo virtual 2D em pixel art com tema dark fantasy, inspirado no Gather Town. Cada pessoa entra com um avatar que ela mesma desenhou, anda pelos mapas, conversa por voz com quem está perto e compartilha a tela.
+Mundo virtual 2D em pixel art com tema dark fantasy, inspirado no Gather Town. Cada pessoa entra com um avatar que ela mesma desenhou, anda pelos mapas, conversa por voz com quem está perto, compartilha a tela e ouve música com os outros.
 
 Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 
@@ -23,6 +23,7 @@ Na tela inicial, clique em **Instalar no computador**. O jogo ganha ícone e jan
 | 3 | Multiplayer com Firebase Realtime Database | Pronta |
 | 4 | Voz por proximidade com WebRTC (PeerJS) | Pronta |
 | 5 | Compartilhamento de tela | Pronta |
+| Extra | Gnomo musical, com vídeos do YouTube por link | Pronto |
 
 ## Como rodar
 
@@ -38,7 +39,7 @@ Abra o endereço que aparecer no terminal, normalmente `http://localhost:5173`. 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Testa colisão, editor, rede, voz, tela, nomes e a integridade dos mapas |
+| `npm test` | Testa colisão, editor, rede, voz, tela, gnomo, nomes e a integridade dos mapas |
 | `npm run build` | Gera a versão final em `dist/` |
 | `npm run preview` | Abre a versão final localmente |
 | `npm run maps` | Recria os mapas do zero (**sobrescreve** `src/maps/*.json`) |
@@ -75,7 +76,8 @@ src/
 ├─ network/   Firebase, presença e envio de posição
 ├─ voice/     microfone, chamadas, proximidade e ajustes de voz
 ├─ screen/    captura e envio da tela
-├─ ui/        tela inicial, instalação, HUD, painel de voz, janela da tela e mensagens
+├─ gnome/     gnomo musical: regras da fila, relógio comum e player do YouTube
+├─ ui/        tela inicial, instalação, HUD, painéis, janelas e mensagens
 └─ styles/    CSS
 tools/        gerador dos mapas
 public/       ícones e manifesto do aplicativo
@@ -144,6 +146,31 @@ Clique em **Mostrar tela** e escolha uma janela, aba ou monitor. Quem está pert
 - Parar pelo botão do navegador ou fechar a janela mostrada encerra tudo.
 - O monitor sobre o nome indica quem está mostrando.
 - Cada espectador recebe uma cópia do vídeo direto do seu computador, então muita gente assistindo exige boa internet de envio. A captura é limitada a 1080p e 15 quadros por segundo.
+
+## Gnomo musical
+
+Clique em **Chamar gnomo**. Ele aparece com uma caixa de som e segue você. Clique nele (ou no botão **Gnomo**) e cole o link de um vídeo do YouTube.
+
+- Existe **um gnomo por mapa**, e todos que estão no mapa podem pedir. Os pedidos entram na fila: até 3 por pessoa e 20 no total.
+- O gnomo passa a seguir quem pediu o que está tocando. Só essa pessoa pausa e pula. Se ela sair do mapa, qualquer um pode.
+- A tela fica em cima dele e pode aumentar ou ir para tela cheia. O som diminui com a distância, e longe demais o vídeo desliga.
+- Volume, mudo e tamanho são só seus. O YouTube não permite tocar com o vídeo escondido, então desligar a tela também desliga o som para você.
+- Quando o mapa fica vazio, o gnomo some na próxima visita.
+
+### Como funciona
+
+- **Ninguém transmite o vídeo.** O banco guarda só o vídeo e o instante em que ele começou, no relógio do servidor. Cada navegador usa o player oficial e calcula em que segundo deveria estar.
+- **Transações.** Toda mudança passa por uma função pura em `src/gnome/gnomeState.js`, aplicada em transação. Se duas pessoas pedem juntas, as duas entram na fila. Se todos avisam que a música acabou, só uma avança.
+- **Pegadas.** O gnomo anda sobre o caminho de quem ele segue, então desvia de paredes sem calcular rota.
+
+### Limites
+
+- Anúncios aparecem para cada pessoa em momentos diferentes. Depois deles, o jogo acerta o ponto.
+- Alguns vídeos não podem tocar fora do YouTube. O gnomo avisa e passa para o próximo.
+- As regras do banco impedem pedir em nome de outra pessoa ou trocar o vídeo de alguém. Já pausar e pular são controlados só pelo jogo.
+- O player do YouTube carrega quando há um gnomo no mapa, e vale a política de privacidade do Google.
+
+Se você já tinha publicado as regras do banco, publique de novo o [`database.rules.json`](database.rules.json): o gnomo precisa das novas.
 
 ## Publicar
 

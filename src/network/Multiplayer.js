@@ -17,6 +17,13 @@ export class Multiplayer {
     this.avatarUrl = null;
     this.sender = new PositionSender();
     this.others = null;
+    this.gnomeHandlers = null;
+    this.soloGnome = null; // no modo solitário o gnomo mora aqui
+  }
+
+  // handlers: onReset() ao trocar de mapa, onChange(dados ou null), onError(error)
+  setGnomeHandlers(handlers) {
+    this.gnomeHandlers = handlers;
   }
 
   // Não bloqueia o jogo: dá para andar enquanto a conexão é feita.
@@ -55,6 +62,8 @@ export class Multiplayer {
 
   // Chamado ao entrar e a cada troca de mapa.
   enterCurrentMap() {
+    this.soloGnome = null;
+    this.gnomeHandlers?.onReset();
     if (!this.rooms) return;
     this.others.clear();
     const state = this.getSharedState();
@@ -66,6 +75,8 @@ export class Multiplayer {
         onJoin: (id, data) => this.others.receive(id, data),
         onChange: (id, data) => this.others.receive(id, data),
         onLeave: (id) => this.others.remove(id),
+        onGnome: (data) => this.gnomeHandlers?.onChange(data),
+        onGnomeError: (error) => this.gnomeHandlers?.onError(error),
       },
     );
   }
@@ -86,6 +97,22 @@ export class Multiplayer {
     this.others.update(dt);
     const patch = this.sender.getPatch(this.getSharedState(), performance.now());
     if (patch) this.rooms.update(patch);
+  }
+
+  // Aplica uma mudança no gnomo do mapa atual. Sozinho, nem passa pela rede.
+  async changeGnome(change) {
+    if (this.rooms) {
+      await this.rooms.changeGnome(change);
+      return;
+    }
+    const data = change(this.soloGnome);
+    if (data === undefined) return;
+    this.soloGnome = data;
+    this.gnomeHandlers?.onChange(data);
+  }
+
+  get serverTime() {
+    return this.rooms?.now() ?? Date.now();
   }
 
   // Identidade na rede, ou null enquanto não há conexão.

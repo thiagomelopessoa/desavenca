@@ -7,13 +7,17 @@ import './styles/hud.css';
 import './styles/editor.css';
 import './styles/voice.css';
 import './styles/screen.css';
+import './styles/gnome.css';
 
 import { exportSheets } from './art/spriteSheetLoader.js';
 import { Game } from './core/Game.js';
 import { AvatarEditor } from './editor/AvatarEditor.js';
 import { loadSavedAvatar, saveAvatar } from './editor/avatarImage.js';
+import { MusicGnome } from './gnome/MusicGnome.js';
 import { Multiplayer } from './network/Multiplayer.js';
 import { ScreenShare } from './screen/ScreenShare.js';
+import { GnomePanel } from './ui/GnomePanel.js';
+import { GnomeScreen } from './ui/GnomeScreen.js';
 import { Hud } from './ui/Hud.js';
 import { MESSAGES, showMessage } from './ui/messages.js';
 import { InstallButton } from './ui/InstallButton.js';
@@ -44,12 +48,46 @@ const hud = new Hud({
 });
 
 const multiplayer = new Multiplayer({
-  onStatusChange: (status, otherCount) => hud.showStatus(status, otherCount),
+  onStatusChange: (status, otherCount) => {
+    hud.showStatus(status, otherCount);
+    gnomePanel.refresh(); // quem pode controlar depende de quem está aqui
+  },
   onFailure: () => showMessage(MESSAGES.multiplayerFailed),
 });
 
-const game = new Game(document.querySelector('#game'), {
+const gnome = new MusicGnome({
   multiplayer,
+  callbacks: {
+    onChange: () => gnomePanel.refresh(),
+    // O painel aberto cobre os avisos comuns, então o erro aparece nele.
+    onProblem: (name) => {
+      if (gnomePanel.dialog.open) gnomePanel.showProblem(MESSAGES[name]);
+      else showMessage(MESSAGES[name]);
+    },
+    createScreen: () => new GnomeScreen({
+      onToggleSize: () => gnome.changeSettings({ isLarge: !gnome.settings.isLarge }),
+      onTurnOff: () => gnome.setScreenOn(false),
+    }),
+  },
+});
+
+const gnomePanel = new GnomePanel({
+  gnome,
+  onOpen: () => game.setPaused(true),
+  onClose: () => game.setPaused(false),
+});
+
+const canvas = document.querySelector('#game');
+canvas.addEventListener('click', (event) => {
+  if (gnome.isGnomeAt(game.getWorldPoint(event))) gnomePanel.open();
+});
+canvas.addEventListener('pointermove', (event) => {
+  canvas.style.cursor = gnome.isGnomeAt(game.getWorldPoint(event)) ? 'pointer' : '';
+});
+
+const game = new Game(canvas, {
+  multiplayer,
+  gnome,
   onMapChange: (map) => hud.announceMap(map.name),
   onAssetProblem: () => showMessage(MESSAGES.artFailed),
   onTravelError: () => showMessage(MESSAGES.travelFailed),
@@ -99,6 +137,7 @@ const startScreen = new StartScreen({
     await game.enter(name);
     voice.start(game.player);
     screenShare.activate(game.player);
+    gnome.start(game.player);
   },
 });
 
@@ -115,5 +154,5 @@ try {
 
 // Ferramentas de desenvolvimento no console. Não entram no build final.
 if (import.meta.env.DEV) {
-  window.desavenca = { game, editor, multiplayer, voice, screenShare, exportSheets };
+  window.desavenca = { game, editor, multiplayer, voice, screenShare, gnome, exportSheets };
 }

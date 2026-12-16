@@ -5,6 +5,13 @@ export const MESSAGES = {
   avatarNotStored: 'Este navegador não guarda memórias. Seu rosto vale só até você fechar a página.',
   multiplayerFailed: 'O véu entre os mundos não se abriu. Você pode explorar, mas não verá outras almas.',
   artFailed: 'Parte da arte se perdeu na névoa. Usando os desenhos provisórios.',
+  gnomeForbidden: 'O gnomo não atravessou o véu. Publique as regras novas do banco no Firebase.',
+  gnomeGone: 'O gnomo não está mais aqui. Chame-o de novo.',
+  gnomeBadLink: 'O gnomo não reconhece esse link. Cole o endereço de um vídeo do YouTube.',
+  gnomeUnavailable: 'Esse vídeo não existe ou não pode tocar fora do YouTube. Tente outro.',
+  gnomeNoAnswer: 'O YouTube não respondeu. Confira sua internet e tente de novo.',
+  gnomeQueueFull: 'A fila do gnomo está cheia. Espere uma música terminar.',
+  gnomeTooMany: 'Você já tem 3 músicas na fila. Espere uma delas tocar.',
 };
 
 const VISIBLE_MS = 7000;

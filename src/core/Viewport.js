@@ -21,6 +21,19 @@ export class Viewport {
     listener(this.width, this.height);
   }
 
+  // Quantos pixels da página cabem em um pixel do canvas interno.
+  get pageScale() {
+    return this.scale / (window.devicePixelRatio || 1);
+  }
+
+  toPage(x, y) {
+    return { x: x * this.pageScale, y: y * this.pageScale };
+  }
+
+  fromPage(x, y) {
+    return { x: x / this.pageScale, y: y / this.pageScale };
+  }
+
   resize() {
     const pixelRatio = window.devicePixelRatio || 1;
     const physicalWidth = Math.max(1, Math.round(window.innerWidth * pixelRatio));

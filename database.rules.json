@@ -31,6 +31,73 @@
               ".validate": false
             }
           }
+        },
+        "gnome": {
+          ".read": "auth !== null",
+          ".write": "auth !== null && $mapId.matches(/^[a-z]{1,20}$/)",
+          ".validate": "newData.hasChildren(['followId', 'x', 'y'])",
+          "followId": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          },
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4096"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4096"
+          },
+          "current": {
+            ".validate": "newData.hasChildren(['key', 'videoId', 'title', 'byId', 'byName', 'startedAt']) && (newData.child('byId').val().beginsWith(auth.uid + '_') || (data.child('key').val() === newData.child('key').val() && data.child('videoId').val() === newData.child('videoId').val() && data.child('byId').val() === newData.child('byId').val()) || (data.parent().child('queue').child(newData.child('key').val()).child('videoId').val() === newData.child('videoId').val() && data.parent().child('queue').child(newData.child('key').val()).child('byId').val() === newData.child('byId').val()))",
+            "key": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "videoId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{11}$/)"
+            },
+            "title": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "byId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+            },
+            "byName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+            },
+            "startedAt": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 60000"
+            },
+            "pausedAt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 864000"
+            },
+            "duration": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 864000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "queue": {
+            "$itemKey": {
+              ".validate": "$itemKey.length <= 40 && newData.hasChildren(['videoId', 'title', 'byId', 'byName']) && (newData.child('byId').val().beginsWith(auth.uid + '_') || (data.child('videoId').val() === newData.child('videoId').val() && data.child('byId').val() === newData.child('byId').val()))",
+              "videoId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{11}$/)"
+              },
+              "title": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+              },
+              "byId": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+              },
+              "byName": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }

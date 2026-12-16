@@ -54,9 +54,31 @@ export const SCREEN = {
   retryMs: 2000,
 };
 
+// --- Gnomo --- (distâncias em pixels do mundo)
+export const GNOME = {
+  followDistance: 26,
+  speed: PLAYER_SPEED * 1.15, // um pouco mais rápido, para alcançar
+  teleportDistance: 160, // longe demais para ir andando
+  size: 24,
+  // O vídeo liga quando dá para ouvir e só desliga bem depois, para não ficar
+  // recarregando na fronteira.
+  startDistance: VOICE.hearingDistance,
+  stopDistance: VOICE.disconnectDistance,
+  maxQueue: 20,
+  maxPerPlayer: 3,
+  maxTitleLength: 100,
+  updateIntervalMs: 250,
+  maxDriftSeconds: 2, // diferença tolerada entre o seu vídeo e o dos outros
+  resyncIntervalMs: 5000,
+  restIntervalMs: 2000,
+  emptyRoomMs: 3000,
+  requestTimeoutMs: 8000,
+};
+
 // --- localStorage ---
 export const STORAGE_KEYS = {
   voice: 'desavenca:voice',
+  music: 'desavenca:music',
   playerName: 'desavenca:playerName',
   avatar: 'desavenca:avatar',
 };

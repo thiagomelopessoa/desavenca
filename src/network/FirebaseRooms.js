@@ -1,11 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import {
-  getDatabase, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, onValue, ref, remove, set, update,
+  getDatabase, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, onValue, ref, remove,
+  runTransaction, set, update,
 } from 'firebase/database';
 
 // Único arquivo que conhece o Firebase. Cada mapa é uma "sala":
 //   maps/{mapa}/players/{jogador} = { name, x, y, direction, isMoving, avatar }
+//   maps/{mapa}/gnome = o gnomo musical, ver gnome/gnomeState.js
 // Só ouvimos a sala em que estamos, então quem está em outro mapa não gasta
 // nossa conexão.
 export class FirebaseRooms {
@@ -28,6 +30,11 @@ export class FirebaseRooms {
     this.selfData = null;
     this.unsubscribers = [];
     this.onError = () => {};
+    this.gnomeRef = null;
+    this.clockOffset = 0;
+    onValue(ref(database, '.info/serverTimeOffset'), (snapshot) => {
+      this.clockOffset = snapshot.val() ?? 0;
+    });
   }
 
   // Avisa true ou false sempre que a conexão cai ou volta.
@@ -40,7 +47,13 @@ export class FirebaseRooms {
     });
   }
 
-  // handlers: onJoin(id, data), onChange(id, data), onLeave(id)
+  // Relógio do servidor, igual para todos mesmo se o do computador estiver errado.
+  now() {
+    return Date.now() + this.clockOffset;
+  }
+
+  // handlers: onJoin(id, data), onChange(id, data), onLeave(id),
+  //           onGnome(dados ou null), onGnomeError(error)
   enter(mapId, data, handlers) {
     this.leave();
     const playersPath = `maps/${mapId}/players`;
@@ -49,6 +62,7 @@ export class FirebaseRooms {
     this.publish();
 
     const playersRef = ref(this.database, playersPath);
+    this.gnomeRef = ref(this.database, `maps/${mapId}/gnome`);
     const forOthers = (callback) => (snapshot) => {
       if (snapshot.key !== this.playerId) callback(snapshot.key, snapshot.val());
     };
@@ -57,6 +71,8 @@ export class FirebaseRooms {
       onChildAdded(playersRef, forOthers(handlers.onJoin), fail),
       onChildChanged(playersRef, forOthers(handlers.onChange), fail),
       onChildRemoved(playersRef, forOthers(handlers.onLeave), fail),
+      // Erro à parte: sem as regras do gnomo publicadas, o resto segue funcionando.
+      onValue(this.gnomeRef, (snapshot) => handlers.onGnome(snapshot.val()), handlers.onGnomeError),
     ];
   }
 
@@ -77,6 +93,13 @@ export class FirebaseRooms {
       // ser recusado. Não é problema: o publish manda tudo em seguida.
       console.warn('Envio recusado:', error.message);
     });
+  }
+
+  // Transação: se duas pessoas mexem juntas, o banco refaz a conta de uma delas
+  // com o resultado da outra, e nenhuma escolha se perde.
+  // change(dados) devolve os dados novos, ou undefined para desistir.
+  changeGnome(change) {
+    return runTransaction(this.gnomeRef, change);
   }
 
   leave() {

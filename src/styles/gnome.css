@@ -1,0 +1,138 @@
+/* Fica acima de tudo: o YouTube não permite nada na frente do vídeo. */
+.gnome-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 362px; /* vídeo de 356x200: 200px é o mínimo do YouTube */
+  background: var(--black);
+  border: 3px solid var(--gold-dark);
+}
+
+.gnome-screen.is-large {
+  width: clamp(362px, calc((100dvh - 190px) * 16 / 9), min(760px, calc(50vw - 100px)));
+}
+
+.gnome-video {
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+}
+
+.gnome-video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.gnome-title,
+.gnome-hint {
+  overflow: hidden;
+  padding: 6px 8px 0;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gnome-hint {
+  color: var(--gold-light);
+}
+
+.gnome-hint:empty {
+  display: none;
+}
+
+.gnome-actions {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px 8px;
+}
+
+.gnome-actions .button-secondary {
+  flex: 1;
+  padding: 3px 6px;
+  font-size: 15px;
+}
+
+/* Tela cheia já é o maior tamanho. */
+.gnome-screen:fullscreen .gnome-size {
+  display: none;
+}
+
+/* !important vence a posição que o jogo grava no próprio elemento. */
+.gnome-screen:fullscreen {
+  width: 100%;
+  border: 0;
+  transform: none !important;
+}
+
+.gnome-screen:fullscreen .gnome-video {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.gnome-link-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.gnome-link-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--night);
+  border: 3px solid var(--purple);
+  border-radius: 0;
+  color: var(--bone);
+  font: inherit;
+}
+
+.gnome-now {
+  margin: 18px 0 12px;
+  color: var(--gold-light);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.gnome-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+#gnome-panel h3 {
+  margin-top: 18px;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.gnome-queue {
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  margin: 8px 0 18px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.gnome-queue li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gnome-queue span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gnome-queue .button-secondary {
+  padding: 2px 10px;
+}
