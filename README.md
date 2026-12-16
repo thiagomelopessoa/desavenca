@@ -109,7 +109,7 @@ A voz usa o multiplayer para saber quem está perto, então precisa do Firebase 
 
 - Todos entram **ouvindo**, com o microfone desligado. Clique em **Ligar microfone** ou aperte **M**.
 - Até 3,5 tiles de distância o volume é cheio. Depois cai, e some a 14 tiles.
-- Em **Voz** ficam microfone, saída, volume geral, teste com medidor, mudo, voz contínua ou aperte-para-falar (com tecla à escolha), supressão de ruído e cancelamento de eco.
+- Em **Voz** ficam microfone, saída, volume geral, teste com medidor e retorno da sua voz, mudo, voz contínua ou aperte-para-falar (com tecla à escolha), supressão de ruído e cancelamento de eco.
 - As barrinhas sobre o nome mostram quem está falando.
 - O navegador só libera o microfone em **HTTPS ou localhost**. Abrir pelo IP da rede local (`http://192.168...`) não funciona.
 

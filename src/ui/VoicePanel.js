@@ -137,7 +137,8 @@ export class VoicePanel {
   }
 
   getStatusText() {
-    const { multiplayer, isOnline, voices } = this.voice;
+    const { multiplayer, isOnline, isTesting, voices } = this.voice;
+    if (isTesting) return 'Fale: você deve se ouvir. Use fones para não dar eco.';
     if (!multiplayer.playerId) return 'A voz precisa do multiplayer conectado. O teste funciona mesmo assim.';
     if (!isOnline) return 'Procurando as vozes...';
     if (voices.size === 0) return 'Ninguém perto o bastante para conversar.';

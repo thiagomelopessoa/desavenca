@@ -26,6 +26,8 @@ export class VoiceChat {
     this.voices = new Map(); // id → RemoteVoice
     this.retryAt = new Map(); // id → quando tentar ligar de novo
     this.selfDetector = new SpeakingDetector();
+    this.monitor = null; // sua própria voz, só durante o teste
+    this.monitorStream = null;
   }
 
   // Precisa vir de um clique: sem isso o navegador não libera som.
@@ -91,7 +93,19 @@ export class VoiceChat {
 
   refreshGate() {
     this.microphone?.setTransmitting(this.isTransmitting);
+    this.refreshMonitor();
     this.callbacks.onChange();
+  }
+
+  // No teste, devolve a voz na saída escolhida, para a pessoa se ouvir.
+  refreshMonitor() {
+    const stream = this.isTesting ? this.microphone.stream : null;
+    if (stream !== this.monitorStream) {
+      this.monitor?.stop();
+      this.monitor = stream && new RemoteVoice(stream, this.context, this.settings.speakerId);
+      this.monitorStream = stream;
+    }
+    this.monitor?.setVolume(this.settings.volume);
   }
 
   changeSettings(changes) {
@@ -100,6 +114,7 @@ export class VoiceChat {
     if (!this.microphone) return;
     if ('speakerId' in changes) {
       for (const voice of this.voices.values()) voice.setSpeaker(changes.speakerId);
+      this.monitor?.setSpeaker(changes.speakerId);
     }
     if (REOPEN_KEYS.some((key) => key in changes)) this.syncMicrophone({ reopen: true });
     this.refreshGate();
