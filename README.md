@@ -136,7 +136,16 @@ Clique em **Mostrar tela** e escolha uma janela, aba ou monitor. Quem está pert
 
 ## Publicar
 
-O microfone e a tela exigem HTTPS, que as duas opções abaixo dão de graça. Faça o build no seu computador, com o `firebase.config.js` preenchido: ele não está no git, então um build feito na nuvem a partir do repositório sairia em modo solitário.
+O microfone e a tela exigem HTTPS, que as opções abaixo dão de graça.
+
+**GitHub Pages, automático a cada push**
+
+1. Crie um repositório público no GitHub.
+2. Em **Settings > Secrets and variables > Actions**, crie o secret `FIREBASE_CONFIG` e cole nele o conteúdo inteiro do seu `firebase.config.js`.
+3. Em **Settings > Pages**, escolha **GitHub Actions** como origem.
+4. Envie o código para a branch `main`. A aba **Actions** mostra o andamento, e o endereço aparece no fim.
+
+As opções seguintes usam um build feito no seu computador, com o `firebase.config.js` preenchido.
 
 **Netlify, sem instalar nada**
 
