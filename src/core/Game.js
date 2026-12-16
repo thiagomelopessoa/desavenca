@@ -1,0 +1,142 @@
+import { loadAllSheets } from '../art/spriteSheetLoader.js';
+import { AVATAR_SIZE, FIRST_MAP_ID } from '../config/constants.js';
+import { GlowingEyes } from '../entities/GlowingEyes.js';
+import { Player } from '../entities/Player.js';
+import { AvatarSprite } from '../render/AvatarSprite.js';
+import { FadeTransition } from '../render/FadeTransition.js';
+import { Fog } from '../render/Fog.js';
+import { Lighting } from '../render/Lighting.js';
+import { loadNameFont, NameTagRenderer } from '../render/NameTag.js';
+import { Vignette } from '../render/Vignette.js';
+import { WorldRenderer } from '../render/WorldRenderer.js';
+import { Camera } from '../world/Camera.js';
+import { loadMap } from '../world/mapLoader.js';
+import { PortalSystem } from '../world/PortalSystem.js';
+import { GameLoop } from './GameLoop.js';
+import { Input } from './Input.js';
+import { Viewport } from './Viewport.js';
+
+// Junta os sistemas. A regra de cada um mora no próprio arquivo; aqui fica só
+// a ordem em que eles trabalham.
+export class Game {
+  // callbacks: onMapChange(map), onAssetProblem(name), onTravelError(error)
+  constructor(canvas, callbacks) {
+    this.callbacks = callbacks;
+    this.viewport = new Viewport(canvas);
+    this.input = new Input();
+    this.camera = new Camera();
+    this.portals = new PortalSystem();
+    this.fade = new FadeTransition();
+    this.fog = new Fog();
+    this.lighting = new Lighting();
+    this.vignette = new Vignette();
+    this.nameTags = new NameTagRenderer();
+    this.loop = new GameLoop({
+      update: (dt) => this.update(dt),
+      render: () => this.render(),
+    });
+
+    this.time = 0;
+    this.map = null;
+    this.eyes = null;
+    this.player = null; // null enquanto a tela inicial está aberta
+    this.restPoint = { x: 0, y: 0 }; // para onde a câmera olha sem jogador
+
+    this.viewport.onResize((width, height) => {
+      this.camera.setSize(width, height);
+      this.lighting.resize(width, height);
+      this.vignette.resize(width, height);
+    });
+  }
+
+  // Carrega a arte e mostra a vila ao fundo da tela inicial.
+  async load() {
+    this.sheets = await loadAllSheets(this.callbacks.onAssetProblem);
+    this.world = new WorldRenderer(this.sheets);
+    this.setMap(await loadMap(FIRST_MAP_ID));
+    // Um pouco abaixo da praça: assim a fogueira aparece acima do título.
+    const spawn = this.map.getSpawnPoint('default');
+    this.restPoint = { x: spawn.x, y: spawn.y + 48 };
+    this.loop.start();
+  }
+
+  async enter(playerName) {
+    await loadNameFont(playerName);
+    const player = new Player({
+      name: playerName,
+      avatar: new AvatarSprite(this.sheets.avatar),
+    });
+    player.placeAt(this.map.id, this.map.getSpawnPoint('default'));
+    this.player = player;
+    this.input.isEnabled = true;
+    this.callbacks.onMapChange(this.map);
+  }
+
+  setMap(map) {
+    this.map = map;
+    this.eyes = new GlowingEyes(map.eyes);
+    this.portals.disarm();
+  }
+
+  async travel(portal) {
+    this.player.stop();
+    try {
+      await this.fade.run(async () => {
+        const map = await loadMap(portal.target);
+        this.setMap(map);
+        this.player.placeAt(map.id, map.getSpawnPoint(portal.spawn));
+        this.callbacks.onMapChange(map);
+      });
+    } catch (error) {
+      console.error('Falha ao atravessar o portal:', error);
+      this.callbacks.onTravelError(error);
+    }
+  }
+
+  update(dt) {
+    this.time += dt;
+    this.fade.update(dt);
+
+    if (this.player && !this.fade.isActive) {
+      this.player.update(dt, this.input.getMovement(), this.map);
+      const portal = this.portals.check(this.player, this.map);
+      if (portal) this.travel(portal);
+    }
+
+    const focus = this.player ?? this.restPoint;
+    this.eyes.update(dt, focus);
+    // Mira no meio do corpo, não nos pés.
+    this.camera.follow(focus.x, focus.y - AVATAR_SIZE / 2, this.map);
+  }
+
+  render() {
+    const { ctx, width, height } = this.viewport;
+    const { map, camera, time } = this;
+    const { ambience } = map;
+    const actors = this.player ? [this.player] : [];
+
+    ctx.fillStyle = ambience.tint;
+    ctx.fillRect(0, 0, width, height);
+
+    this.world.draw(ctx, { map, camera, time, actors, hero: this.player });
+    this.fog.draw(ctx, { ambience, camera, time });
+    this.lighting.draw(ctx, { lights: this.getLights(), ambience, camera, time });
+    this.eyes.draw(ctx, camera);
+    this.vignette.draw(ctx);
+    for (const actor of actors) this.nameTags.draw(ctx, camera, actor);
+    this.fade.draw(ctx, width, height);
+  }
+
+  // Luzes do mapa mais um halo fraco em volta do jogador.
+  getLights() {
+    if (!this.player) return this.map.lights;
+    const halo = {
+      x: this.player.x,
+      y: this.player.y - AVATAR_SIZE / 2,
+      radius: this.map.ambience.playerLight,
+      strength: 0.95,
+      steady: true,
+    };
+    return [...this.map.lights, halo];
+  }
+}

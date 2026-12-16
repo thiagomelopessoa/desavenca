@@ -1,0 +1,57 @@
+:root {
+  --black: #07060b;
+  --night: #171226;
+  --purple: #38285c;
+  --purple-light: #8a6cc0;
+  --blood: #7a1020;
+  --blood-light: #b3202f;
+  --gold-dark: #6b5222;
+  --gold: #b08d3c;
+  --gold-light: #e2c26a;
+  --bone: #cbbf9f;
+
+  --font-title: 'Press Start 2P', monospace;
+  --font-text: 'Pixelify Sans', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--black);
+  color: var(--bone);
+  font-family: var(--font-text);
+  font-size: 18px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#game {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* Avisos no canto inferior */
+.messages {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  display: grid;
+  gap: 12px;
+  width: min(360px, calc(100vw - 48px));
+}
+
+.message {
+  padding: 14px 16px;
+  background: var(--night);
+  border: 3px solid var(--blood);
+  line-height: 1.4;
+}

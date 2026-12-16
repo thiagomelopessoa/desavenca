@@ -1,0 +1,17 @@
+# Dependências e build
+node_modules/
+dist/
+
+# Segredos: nunca versionar chaves
+.env
+.env.*
+!.env.example
+src/config/firebase.config.js
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+.claude/settings.local.json

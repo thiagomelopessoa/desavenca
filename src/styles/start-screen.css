@@ -1,0 +1,119 @@
+.start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  overflow-y: auto;
+  text-align: center;
+  background: radial-gradient(circle at 50% 45%, rgb(7 6 11 / 45%), rgb(7 6 11 / 88%) 75%);
+  transition: opacity 0.6s;
+}
+
+.start-screen.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.start-title {
+  color: var(--blood-light);
+  font-family: var(--font-title);
+  font-size: clamp(26px, 6.4vw, 76px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-shadow:
+    0 4px 0 #45091a,
+    0 8px 0 var(--black),
+    0 0 40px rgb(255 138 52 / 35%);
+}
+
+.start-subtitle {
+  max-width: 34ch;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.start-form {
+  display: grid;
+  gap: 10px;
+  width: min(340px, 100%);
+  margin-top: 16px;
+  text-align: left;
+}
+
+.start-form label {
+  color: var(--gold-light);
+}
+
+.start-form input {
+  width: 100%;
+  padding: 14px;
+  background: var(--black);
+  border: 3px solid var(--gold-dark);
+  border-radius: 0;
+  color: var(--bone);
+  font: inherit;
+  font-size: 22px;
+}
+
+.start-form input[aria-invalid='true'] {
+  border-color: var(--blood-light);
+}
+
+.form-error {
+  min-height: 1.4em;
+  color: #ff9c94;
+  line-height: 1.4;
+}
+
+.start-form button {
+  padding: 16px;
+  background: var(--blood);
+  border: 3px solid var(--blood-light);
+  box-shadow: 0 6px 0 #45091a;
+  color: #f4e9cd;
+  font-family: var(--font-title);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.start-form button:hover:not(:disabled) {
+  background: #94172a;
+}
+
+.start-form button:active:not(:disabled) {
+  box-shadow: 0 2px 0 #45091a;
+  transform: translateY(4px);
+}
+
+.start-form button:disabled {
+  background: var(--night);
+  border-color: var(--purple);
+  box-shadow: 0 6px 0 var(--black);
+  color: var(--bone);
+  cursor: wait;
+}
+
+.start-form :is(input, button):focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 3px;
+}
+
+.start-help {
+  margin-top: 12px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin: 0 2px;
+  padding: 2px 6px;
+  background: var(--night);
+  border: 2px solid var(--purple-light);
+  border-bottom-width: 4px;
+  font: inherit;
+}

@@ -1,0 +1,21 @@
+{
+  "name": "desavenca",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mundo virtual 2D em pixel art com tema dark fantasy.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "maps": "node tools/generate-maps.js"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1"
+  }
+}

@@ -1,0 +1,40 @@
+/* O HUD fica por cima do canvas e não pode roubar cliques dele. */
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.map-banner {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: max-content;
+  max-width: 90vw;
+  color: var(--gold-light);
+  font-family: var(--font-title);
+  font-size: clamp(14px, 2.2vw, 26px);
+  line-height: 1.5;
+  text-align: center;
+  text-shadow:
+    0 3px 0 var(--black),
+    0 0 18px var(--black);
+  opacity: 0;
+  transform: translateX(-50%);
+}
+
+.map-banner.is-visible {
+  animation: show-banner 3.6s ease-in-out;
+}
+
+@keyframes show-banner {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+}
