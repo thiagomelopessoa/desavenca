@@ -1,6 +1,7 @@
 import { createCanvas } from '../art/procedural/pixelTools.js';
 import { loadAllSheets } from '../art/spriteSheetLoader.js';
 import { AVATAR_SIZE, FIRST_MAP_ID } from '../config/constants.js';
+import { canvasToUrl } from '../editor/avatarImage.js';
 import { GlowingEyes } from '../entities/GlowingEyes.js';
 import { Player } from '../entities/Player.js';
 import { AvatarSprite } from '../render/AvatarSprite.js';
@@ -22,7 +23,8 @@ import { Viewport } from './Viewport.js';
 // a ordem em que eles trabalham.
 export class Game {
   // callbacks: onMapChange(map), onAssetProblem(name), onTravelError(error)
-  constructor(canvas, callbacks) {
+  constructor(canvas, { multiplayer, ...callbacks }) {
+    this.multiplayer = multiplayer;
     this.callbacks = callbacks;
     this.viewport = new Viewport(canvas);
     this.input = new Input();
@@ -42,7 +44,7 @@ export class Game {
     this.map = null;
     this.eyes = null;
     this.player = null; // null enquanto a tela inicial está aberta
-    this.avatar = null; // null = viajante padrão
+    this.avatarCanvas = null; // null = viajante padrão
     this.restPoint = { x: 0, y: 0 }; // para onde a câmera olha sem jogador
 
     this.viewport.onResize((width, height) => {
@@ -65,8 +67,14 @@ export class Game {
 
   // Recebe o canvas de 32x32 do editor. Vale na hora, mesmo no meio do jogo.
   setAvatar(canvas) {
-    this.avatar = new DrawnAvatarSprite(canvas);
-    if (this.player) this.player.avatar = this.avatar;
+    this.avatarCanvas = canvas;
+    if (!this.player) return;
+    this.player.avatar = this.createAvatar(canvas);
+    this.multiplayer.setAvatar(canvasToUrl(canvas));
+  }
+
+  createAvatar(canvas) {
+    return canvas ? new DrawnAvatarSprite(canvas) : new AvatarSprite(this.sheets.avatar);
   }
 
   // O viajante padrão de frente: ponto de partida para quem abre o editor.
@@ -86,12 +94,18 @@ export class Game {
     await loadNameFont(playerName);
     const player = new Player({
       name: playerName,
-      avatar: this.avatar ?? new AvatarSprite(this.sheets.avatar),
+      avatar: this.createAvatar(this.avatarCanvas),
     });
     player.placeAt(this.map.id, this.map.getSpawnPoint('default'));
     this.player = player;
     this.input.isEnabled = true;
     this.callbacks.onMapChange(this.map);
+    // Sem await: a conexão continua em segundo plano.
+    this.multiplayer.start({
+      player,
+      avatarUrl: this.avatarCanvas && canvasToUrl(this.avatarCanvas),
+      createAvatar: (canvas) => this.createAvatar(canvas),
+    });
   }
 
   setMap(map) {
@@ -107,6 +121,7 @@ export class Game {
         const map = await loadMap(portal.target);
         this.setMap(map);
         this.player.placeAt(map.id, map.getSpawnPoint(portal.spawn));
+        this.multiplayer.enterCurrentMap();
         this.callbacks.onMapChange(map);
       });
     } catch (error) {
@@ -125,6 +140,8 @@ export class Game {
       if (portal) this.travel(portal);
     }
 
+    if (this.player) this.multiplayer.update(dt);
+
     const focus = this.player ?? this.restPoint;
     this.eyes.update(dt, focus);
     // Mira no meio do corpo, não nos pés.
@@ -135,7 +152,8 @@ export class Game {
     const { ctx, width, height } = this.viewport;
     const { map, camera, time } = this;
     const { ambience } = map;
-    const actors = this.player ? [this.player] : [];
+    // O jogador local vem por último: o nome dele fica por cima dos outros.
+    const actors = this.player ? [...this.multiplayer.players, this.player] : [];
 
     ctx.fillStyle = ambience.tint;
     ctx.fillRect(0, 0, width, height);
@@ -149,16 +167,17 @@ export class Game {
     this.fade.draw(ctx, width, height);
   }
 
-  // Luzes do mapa mais um halo fraco em volta do jogador.
+  // Luzes do mapa mais um halo em volta de cada pessoa. O dos outros é menor,
+  // só o bastante para serem vistos no escuro.
   getLights() {
     if (!this.player) return this.map.lights;
-    const halo = {
-      x: this.player.x,
-      y: this.player.y - AVATAR_SIZE / 2,
-      radius: this.map.ambience.playerLight,
-      strength: 0.95,
-      steady: true,
-    };
-    return [...this.map.lights, halo];
+    const createHalo = ({ x, y }, radius, strength) => ({
+      x, y: y - AVATAR_SIZE / 2, radius, strength, steady: true,
+    });
+    return [
+      ...this.map.lights,
+      ...this.multiplayer.players.map((other) => createHalo(other, 44, 0.7)),
+      createHalo(this.player, this.map.ambience.playerLight, 0.95),
+    ];
   }
 }

@@ -28,7 +28,10 @@ export class WorldRenderer {
         baseY: item.baseY,
         draw: () => this.drawProp(ctx, camera, time, item, this.isCovering(item, hero)),
       }));
-    const people = actors.map((actor) => ({
+    const visibleActors = actors.filter((actor) =>
+      camera.sees(actor.x - AVATAR_SIZE, actor.y - AVATAR_SIZE * 2, AVATAR_SIZE * 2, AVATAR_SIZE * 2 + 4),
+    );
+    const people = visibleActors.map((actor) => ({
       baseY: actor.y,
       draw: () => this.drawActor(ctx, camera, actor),
     }));

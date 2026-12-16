@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "maps": {
+      "$mapId": {
+        "players": {
+          ".read": "auth !== null",
+          "$playerId": {
+            ".write": "auth !== null && $playerId.beginsWith(auth.uid + '_') && $playerId.length <= 80 && $mapId.matches(/^[a-z]{1,20}$/)",
+            ".validate": "newData.hasChildren(['name', 'x', 'y', 'direction', 'isMoving'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+            },
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4096"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4096"
+            },
+            "direction": {
+              ".validate": "newData.isString() && newData.val().matches(/^(up|down|left|right)$/)"
+            },
+            "isMoving": {
+              ".validate": "newData.isBoolean()"
+            },
+            "avatar": {
+              ".validate": "newData.isString() && newData.val().length <= 12000 && newData.val().beginsWith('data:image/png;base64,')"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

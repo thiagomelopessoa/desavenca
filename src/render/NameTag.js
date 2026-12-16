@@ -42,6 +42,7 @@ export class NameTagRenderer {
   }
 
   draw(ctx, camera, actor) {
+    if (!actor.name || !camera.sees(actor.x - 80, actor.y - 48, 160, 48)) return;
     if (!this.cache.has(actor.name)) this.cache.set(actor.name, renderText(actor.name));
     const label = this.cache.get(actor.name);
     const x = Math.round(actor.x) - camera.x - Math.floor(label.width / 2);

@@ -10,7 +10,7 @@ Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 |---|---|---|
 | 1 | Mundo single player: três mapas, portais, colisão, luz e névoa | Pronta |
 | 2 | Editor de avatar 32x32, com importação de imagem | Pronta |
-| 3 | Multiplayer com Firebase Realtime Database | A fazer |
+| 3 | Multiplayer com Firebase Realtime Database | Pronta |
 | 4 | Voz por proximidade com WebRTC (PeerJS) | A fazer |
 | 5 | Compartilhamento de tela | A fazer |
 
@@ -28,7 +28,7 @@ Abra o endereço que aparecer no terminal, normalmente `http://localhost:5173`. 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Testa colisão, editor, nomes e a integridade dos mapas |
+| `npm test` | Testa colisão, editor, rede, nomes e a integridade dos mapas |
 | `npm run build` | Gera a versão final em `dist/` |
 | `npm run preview` | Abre a versão final localmente |
 | `npm run maps` | Recria os mapas do zero (**sobrescreve** `src/maps/*.json`) |
@@ -57,15 +57,17 @@ src/
 ├─ config/    constantes, paleta e caminhos da arte
 ├─ core/      loop, teclado, canvas e a classe Game
 ├─ world/     mapas, colisão, câmera e portais
-├─ entities/  jogador e olhos da floresta
+├─ entities/  jogador local, outros jogadores e olhos da floresta
 ├─ render/    mundo, avatar, luz, névoa, vinheta e fade
 ├─ art/       catálogos e arte provisória gerada por código
 ├─ maps/      os mapas em JSON
 ├─ editor/    editor de avatar e importação de imagem
+├─ network/   Firebase, presença e envio de posição
 ├─ ui/        tela inicial, HUD e mensagens
 └─ styles/    CSS
 tools/        gerador dos mapas
 tests/        testes com o executor nativo do Node
+database.rules.json   regras de segurança do banco
 ```
 
 ## O editor de avatar
@@ -76,6 +78,29 @@ Abra por **Desenhar avatar** na tela inicial, ou por **Avatar** durante o jogo.
 - **Importar imagem** aceita PNG, JPG, GIF e WebP. A imagem é cortada, reduzida para caber em 32x32 e quantizada por *median cut* em até 8, 16, 24 ou 32 cores. Ela nunca sai do navegador.
 - Basta **um desenho**. O jogo espelha para o outro lado e cria o pulinho e a inclinação ao andar.
 - O avatar fica salvo no `localStorage`, como PNG em texto (data URL).
+
+## Ligar o multiplayer
+
+Sem configuração o jogo roda em **modo solitário**. Para jogar com outras pessoas, crie um projeto gratuito no Firebase:
+
+1. No [console do Firebase](https://console.firebase.google.com), crie um projeto. O Google Analytics é dispensável.
+2. Em **Authentication**, abra **Método de login** e ative **Anônimo**.
+3. Em **Realtime Database**, crie o banco no **modo bloqueado**. Não confunda com o Firestore, que é outro produto.
+4. Na aba **Regras** do banco, apague tudo, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
+5. Em **Configurações do projeto > Seus apps**, adicione um app da **Web**. O console mostra um objeto `firebaseConfig`.
+6. Copie `src/config/firebase.config.example.js` para `src/config/firebase.config.js` e preencha com esses valores. Confira se `databaseURL` veio junto; se não, ela aparece no topo da página do Realtime Database.
+7. Rode `npm run dev`, abra o jogo em duas abas e entre com nomes diferentes.
+
+O git ignora o `firebase.config.js`. A `apiKey` do Firebase identifica o projeto e fica visível para quem abre o site, como em qualquer app web. Quem protege os dados são as **regras** do passo 4, então não pule essa parte.
+
+### Como funciona
+
+- Cada mapa é uma sala: `maps/{mapa}/players/{jogador}`. Só se escuta a sala atual.
+- A posição é enviada no máximo 10 vezes por segundo, e só os campos que mudaram. Parado, nada é enviado.
+- Os outros jogadores são desenhados 200 ms no passado, deslizando entre duas posições conhecidas.
+- O `onDisconnect` deixa uma ordem guardada no servidor: se a pessoa cair ou fechar a aba, o personagem dela é apagado.
+- Cada pessoa entra com uma conta anônima, e as regras só deixam mexer no próprio personagem.
+- Tudo que chega da rede é conferido antes de ser usado, inclusive o tamanho real da imagem do avatar.
 
 ## Editar um mapa
 
@@ -99,4 +124,4 @@ Se um PNG faltar ou for pequeno demais, o jogo avisa e volta para a arte provis�
 
 ## Tecnologias
 
-JavaScript (ES modules), Canvas 2D, HTML, CSS e [Vite](https://vite.dev). Fontes Press Start 2P e Pixelify Sans, via Fontsource.
+JavaScript (ES modules), Canvas 2D, HTML, CSS e [Vite](https://vite.dev). Fontes Press Start 2P e Pixelify Sans, via Fontsource. Firebase (Realtime Database e login anônimo) no multiplayer.

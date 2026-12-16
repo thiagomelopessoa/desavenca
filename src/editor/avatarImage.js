@@ -1,13 +1,9 @@
 import { createCanvas } from '../art/procedural/pixelTools.js';
 import { AVATAR_SIZE as SIZE, STORAGE_KEYS } from '../config/constants.js';
 import { readStorage, writeStorage } from '../core/storage.js';
+import { isValidAvatarUrl } from './avatarFormat.js';
 import { toHex } from './imageProcessing.js';
 import { createPixels } from './pixels.js';
-
-const PNG_PREFIX = 'data:image/png;base64,';
-// Um PNG de 32x32 nunca chega perto disto. Na Fase 3, o limite também protege
-// contra alguém enviar um arquivo enorme como avatar.
-const MAX_DATA_URL_LENGTH = 12000;
 
 export function pixelsToCanvas(pixels) {
   const { canvas, ctx } = createCanvas(SIZE, SIZE);
@@ -27,15 +23,14 @@ export function canvasToPixels(canvas) {
   });
 }
 
-// Texto salvo → canvas. Lança erro se não for um PNG de 32x32.
+export const canvasToUrl = (canvas) => canvas.toDataURL('image/png');
+
+// Texto (salvo ou recebido pela rede) → canvas. Lança erro se não servir.
 export async function decodeAvatar(dataUrl) {
-  if (!dataUrl.startsWith(PNG_PREFIX) || dataUrl.length > MAX_DATA_URL_LENGTH) {
-    throw new Error('Avatar em formato inesperado');
-  }
+  if (!isValidAvatarUrl(dataUrl)) throw new Error('Avatar em formato inesperado');
   const image = new Image();
   image.src = dataUrl;
   await image.decode();
-  if (image.width !== SIZE || image.height !== SIZE) throw new Error('Avatar fora do tamanho');
 
   const { canvas, ctx } = createCanvas(SIZE, SIZE);
   ctx.drawImage(image, 0, 0);
@@ -56,5 +51,5 @@ export async function loadSavedAvatar() {
 
 // Devolve false se o navegador não deixou guardar.
 export function saveAvatar(canvas) {
-  return writeStorage(STORAGE_KEYS.avatar, canvas.toDataURL('image/png'));
+  return writeStorage(STORAGE_KEYS.avatar, canvasToUrl(canvas));
 }

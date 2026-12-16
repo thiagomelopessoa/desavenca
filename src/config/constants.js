@@ -24,6 +24,12 @@ export const MAX_NAME_LENGTH = 16;
 export const FIRST_MAP_ID = 'village';
 export const FADE_SECONDS = 0.35;
 
+// --- Rede ---
+export const SEND_INTERVAL_MS = 100; // no máximo 10 envios por segundo
+// Dois intervalos: se um pacote atrasar, ainda há para onde deslizar.
+export const INTERPOLATION_DELAY_MS = SEND_INTERVAL_MS * 2;
+export const CONNECTION_TIMEOUT_MS = 12000;
+
 // --- localStorage ---
 export const STORAGE_KEYS = {
   playerName: 'desavenca:playerName',
