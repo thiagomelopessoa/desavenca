@@ -3,8 +3,11 @@ import { readStorage, writeStorage } from '../core/storage.js';
 import { cleanPlayerName, getNameError } from './playerName.js';
 
 export class StartScreen {
-  constructor({ onEnter }) {
+  constructor({ onEnter, onOpenEditor }) {
     this.onEnter = onEnter;
+    this.editorButton = document.querySelector('#open-editor');
+    this.editorButton.addEventListener('click', onOpenEditor);
+    this.avatarContext = document.querySelector('#start-avatar-canvas').getContext('2d');
     this.root = document.querySelector('#start-screen');
     this.input = document.querySelector('#player-name');
     this.error = document.querySelector('#name-error');
@@ -21,8 +24,14 @@ export class StartScreen {
   // Chamado quando o mundo terminou de carregar.
   setReady() {
     this.button.disabled = false;
+    this.editorButton.disabled = false;
     this.button.textContent = 'Entrar';
     this.input.focus();
+  }
+
+  showAvatar(canvas) {
+    this.avatarContext.clearRect(0, 0, canvas.width, canvas.height);
+    this.avatarContext.drawImage(canvas, 0, 0);
   }
 
   setFailed() {

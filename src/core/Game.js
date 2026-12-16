@@ -1,8 +1,10 @@
+import { createCanvas } from '../art/procedural/pixelTools.js';
 import { loadAllSheets } from '../art/spriteSheetLoader.js';
 import { AVATAR_SIZE, FIRST_MAP_ID } from '../config/constants.js';
 import { GlowingEyes } from '../entities/GlowingEyes.js';
 import { Player } from '../entities/Player.js';
 import { AvatarSprite } from '../render/AvatarSprite.js';
+import { DrawnAvatarSprite } from '../render/DrawnAvatarSprite.js';
 import { FadeTransition } from '../render/FadeTransition.js';
 import { Fog } from '../render/Fog.js';
 import { Lighting } from '../render/Lighting.js';
@@ -40,6 +42,7 @@ export class Game {
     this.map = null;
     this.eyes = null;
     this.player = null; // null enquanto a tela inicial está aberta
+    this.avatar = null; // null = viajante padrão
     this.restPoint = { x: 0, y: 0 }; // para onde a câmera olha sem jogador
 
     this.viewport.onResize((width, height) => {
@@ -60,11 +63,30 @@ export class Game {
     this.loop.start();
   }
 
+  // Recebe o canvas de 32x32 do editor. Vale na hora, mesmo no meio do jogo.
+  setAvatar(canvas) {
+    this.avatar = new DrawnAvatarSprite(canvas);
+    if (this.player) this.player.avatar = this.avatar;
+  }
+
+  // O viajante padrão de frente: ponto de partida para quem abre o editor.
+  getDefaultAvatarImage() {
+    const { canvas, ctx } = createCanvas(AVATAR_SIZE, AVATAR_SIZE);
+    ctx.drawImage(this.sheets.avatar, 0, 0);
+    return canvas;
+  }
+
+  // Desliga o teclado do jogo enquanto outra tela está aberta.
+  setPaused(isPaused) {
+    this.input.clear();
+    this.input.isEnabled = !isPaused && this.player !== null;
+  }
+
   async enter(playerName) {
     await loadNameFont(playerName);
     const player = new Player({
       name: playerName,
-      avatar: new AvatarSprite(this.sheets.avatar),
+      avatar: this.avatar ?? new AvatarSprite(this.sheets.avatar),
     });
     player.placeAt(this.map.id, this.map.getSpawnPoint('default'));
     this.player = player;

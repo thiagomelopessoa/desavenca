@@ -9,7 +9,7 @@ Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 | Fase | Conteúdo | Estado |
 |---|---|---|
 | 1 | Mundo single player: três mapas, portais, colisão, luz e névoa | Pronta |
-| 2 | Editor de avatar 32x32 | A fazer |
+| 2 | Editor de avatar 32x32, com importação de imagem | Pronta |
 | 3 | Multiplayer com Firebase Realtime Database | A fazer |
 | 4 | Voz por proximidade com WebRTC (PeerJS) | A fazer |
 | 5 | Compartilhamento de tela | A fazer |
@@ -28,7 +28,7 @@ Abra o endereço que aparecer no terminal, normalmente `http://localhost:5173`. 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Testa colisão, nomes e a integridade dos mapas |
+| `npm test` | Testa colisão, editor, nomes e a integridade dos mapas |
 | `npm run build` | Gera a versão final em `dist/` |
 | `npm run preview` | Abre a versão final localmente |
 | `npm run maps` | Recria os mapas do zero (**sobrescreve** `src/maps/*.json`) |
@@ -61,11 +61,21 @@ src/
 ├─ render/    mundo, avatar, luz, névoa, vinheta e fade
 ├─ art/       catálogos e arte provisória gerada por código
 ├─ maps/      os mapas em JSON
+├─ editor/    editor de avatar e importação de imagem
 ├─ ui/        tela inicial, HUD e mensagens
 └─ styles/    CSS
 tools/        gerador dos mapas
 tests/        testes com o executor nativo do Node
 ```
+
+## O editor de avatar
+
+Abra por **Desenhar avatar** na tela inicial, ou por **Avatar** durante o jogo.
+
+- Lápis (B), borracha (E), balde (G) e conta-gotas (I). Ctrl+Z desfaz e Ctrl+Y refaz.
+- **Importar imagem** aceita PNG, JPG, GIF e WebP. A imagem é cortada, reduzida para caber em 32x32 e quantizada por *median cut* em até 8, 16, 24 ou 32 cores. Ela nunca sai do navegador.
+- Basta **um desenho**. O jogo espelha para o outro lado e cria o pulinho e a inclinação ao andar.
+- O avatar fica salvo no `localStorage`, como PNG em texto (data URL).
 
 ## Editar um mapa
 

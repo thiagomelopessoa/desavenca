@@ -18,6 +18,11 @@
       <h1 class="start-title">Desavença</h1>
       <p class="start-subtitle">A fogueira ainda está acesa. Alguém precisa vigiá-la.</p>
 
+      <div class="start-avatar">
+        <canvas id="start-avatar-canvas" width="32" height="32" role="img" aria-label="Seu avatar"></canvas>
+        <button id="open-editor" class="button-secondary" type="button" disabled>Desenhar avatar</button>
+      </div>
+
       <form id="start-form" class="start-form" novalidate>
         <label for="player-name">Seu nome</label>
         <input
@@ -37,7 +42,71 @@
 
     <div id="hud" class="hud" hidden>
       <p id="map-banner" class="map-banner" aria-live="polite"></p>
+      <button id="hud-editor" class="button-secondary hud-button" type="button">Avatar</button>
     </div>
+
+    <dialog id="avatar-editor" class="editor" aria-labelledby="editor-title">
+      <header class="editor-header">
+        <h2 id="editor-title">Forje seu rosto</h2>
+        <div class="editor-header-actions">
+          <button id="editor-back" class="button-secondary" type="button">Voltar</button>
+          <button id="editor-save" class="button-primary" type="button">Salvar</button>
+        </div>
+      </header>
+
+      <div class="editor-body">
+        <section class="editor-tools" aria-label="Ferramentas">
+          <div class="button-grid">
+            <button type="button" class="button-secondary" data-tool="pencil">Lápis <kbd>B</kbd></button>
+            <button type="button" class="button-secondary" data-tool="eraser">Borracha <kbd>E</kbd></button>
+            <button type="button" class="button-secondary" data-tool="bucket">Balde <kbd>G</kbd></button>
+            <button type="button" class="button-secondary" data-tool="eyedropper">Conta-gotas <kbd>I</kbd></button>
+          </div>
+          <div class="button-grid">
+            <button id="editor-undo" class="button-secondary" type="button" title="Ctrl+Z">Desfazer</button>
+            <button id="editor-redo" class="button-secondary" type="button" title="Ctrl+Y">Refazer</button>
+            <button id="editor-clear" class="button-secondary" type="button">Limpar</button>
+            <button id="editor-template" class="button-secondary" type="button" title="Começar pelo viajante encapuzado">Modelo</button>
+          </div>
+          <div class="editor-import">
+            <label for="editor-color-count">Cores ao importar</label>
+            <select id="editor-color-count">
+              <option>8</option>
+              <option selected>16</option>
+              <option>24</option>
+              <option>32</option>
+            </select>
+            <button id="editor-import" class="button-secondary" type="button">Importar imagem</button>
+            <input id="editor-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+          </div>
+        </section>
+
+        <div class="editor-stage">
+          <canvas
+            id="editor-grid"
+            tabindex="0"
+            aria-label="Grade de desenho de 32 por 32. Use as setas para mover e espaço para aplicar a ferramenta."
+          ></canvas>
+        </div>
+
+        <section class="editor-side" aria-label="Cores e prévia">
+          <div id="color-swatches" class="color-swatches"></div>
+          <label class="custom-color">Cor livre <input id="custom-color" type="color" /></label>
+          <div class="editor-previews">
+            <figure>
+              <canvas class="preview-canvas preview-large"></canvas>
+              <figcaption>Ampliado</figcaption>
+            </figure>
+            <figure>
+              <canvas class="preview-canvas preview-real"></canvas>
+              <figcaption>Tamanho real</figcaption>
+            </figure>
+          </div>
+        </section>
+      </div>
+
+      <p id="editor-status" class="editor-status" role="status"></p>
+    </dialog>
 
     <div id="messages" class="messages" role="status"></div>
 

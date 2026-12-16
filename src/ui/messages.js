@@ -2,6 +2,7 @@
 export const MESSAGES = {
   worldFailed: 'A vila não respondeu ao chamado. Recarregue a página para tentar de novo.',
   travelFailed: 'O portal se fechou antes da travessia. Afaste-se dele e pise outra vez.',
+  avatarNotStored: 'Este navegador não guarda memórias. Seu rosto vale só até você fechar a página.',
   artFailed: 'Parte da arte se perdeu na névoa. Usando os desenhos provisórios.',
 };
 

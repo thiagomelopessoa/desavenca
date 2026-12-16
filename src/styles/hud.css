@@ -38,3 +38,10 @@
     opacity: 1;
   }
 }
+
+.hud-button {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  pointer-events: auto;
+}

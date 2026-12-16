@@ -1,0 +1,204 @@
+.editor {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 20px 24px;
+  overflow: auto;
+  background: var(--black);
+  border: 0;
+  color: var(--bone);
+}
+
+/* O display só vale com o diálogo aberto, senão ele apareceria fechado. */
+.editor[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor-header h2 {
+  color: var(--blood-light);
+  font-family: var(--font-title);
+  font-size: clamp(16px, 2.4vw, 26px);
+  font-weight: 400;
+}
+
+.editor-header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.editor-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 212px minmax(0, 1fr) 228px;
+  gap: 24px;
+  min-height: 360px;
+}
+
+.editor-tools,
+.editor-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.button-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.editor-tools .button-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  text-align: left;
+}
+
+.editor-tools .button-grid + .button-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.editor-tools .button-grid + .button-grid .button-secondary {
+  padding: 8px;
+  justify-content: center;
+}
+
+.editor-import {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.editor-import .button-secondary {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+.editor-import select {
+  padding: 6px;
+  background: var(--night);
+  border: 3px solid var(--purple);
+  border-radius: 0;
+  color: var(--bone);
+  font: inherit;
+}
+
+/* A grade é medida por este espaço, por isso o canvas fica fora do fluxo. */
+.editor-stage {
+  position: relative;
+  min-height: 320px;
+}
+
+#editor-grid {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  cursor: crosshair;
+  touch-action: none; /* no toque, arrastar desenha em vez de rolar */
+}
+
+.color-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.swatch {
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--swatch);
+  border: 2px solid #5b5468;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.swatch[aria-pressed='true'] {
+  border-color: var(--black);
+  outline: 3px solid var(--gold-light);
+}
+
+.custom-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.custom-color input {
+  width: 76px;
+  height: 38px;
+  padding: 2px;
+  background: var(--night);
+  border: 3px solid var(--purple);
+  cursor: pointer;
+}
+
+.editor-previews {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: 14px 8px;
+  background: #34492f;
+  text-align: center;
+}
+
+.editor-previews figcaption {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.preview-canvas {
+  image-rendering: pixelated;
+}
+
+.preview-large {
+  width: 120px;
+  height: 120px;
+}
+
+.preview-real {
+  width: 40px;
+  height: 40px;
+}
+
+.editor-status {
+  min-height: 1.4em;
+  color: var(--gold-light);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.editor-status.is-error {
+  color: #ff9c94;
+}
+
+/* Janela estreita: grade em cima, controles embaixo */
+@media (max-width: 860px) {
+  .editor-body {
+    grid-template-columns: 1fr 1fr;
+    flex: none;
+  }
+
+  .editor-stage {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    height: min(calc(100vw - 48px), 60dvh);
+  }
+}
+
+@media (max-width: 520px) {
+  .editor-body {
+    grid-template-columns: 1fr;
+  }
+}

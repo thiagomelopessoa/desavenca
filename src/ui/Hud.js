@@ -1,6 +1,7 @@
-// Informações por cima do jogo. Por enquanto, só o nome do lugar.
+// Informações e botões por cima do jogo.
 export class Hud {
-  constructor() {
+  constructor({ onOpenEditor }) {
+    document.querySelector('#hud-editor').addEventListener('click', onOpenEditor);
     this.root = document.querySelector('#hud');
     this.banner = document.querySelector('#map-banner');
   }

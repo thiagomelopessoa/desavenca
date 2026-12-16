@@ -1,0 +1,59 @@
+/* Botões e teclas usados em mais de uma tela */
+.button-primary,
+.button-secondary {
+  padding: 10px 14px;
+  border: 3px solid;
+  border-radius: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--blood);
+  border-color: var(--blood-light);
+  color: #f4e9cd;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: #94172a;
+}
+
+.button-secondary {
+  background: var(--night);
+  border-color: var(--purple);
+  color: var(--bone);
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: var(--purple-light);
+}
+
+.button-secondary[aria-pressed='true'] {
+  background: var(--purple);
+  border-color: var(--gold-light);
+  color: #f4e9cd;
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:is(button, input, select, canvas):focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin: 0 2px;
+  padding: 2px 6px;
+  background: var(--night);
+  border: 2px solid var(--purple-light);
+  border-bottom-width: 4px;
+  color: var(--bone);
+  font: inherit;
+  text-align: center;
+}

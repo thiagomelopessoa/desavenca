@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  justify-content: safe center;
+  gap: 18px;
   padding: 24px;
   overflow-y: auto;
   text-align: center;
@@ -98,22 +98,20 @@
   cursor: wait;
 }
 
-.start-form :is(input, button):focus-visible {
-  outline: 3px solid var(--gold-light);
-  outline-offset: 3px;
-}
-
 .start-help {
   margin-top: 12px;
 }
 
-kbd {
-  display: inline-block;
-  min-width: 26px;
-  margin: 0 2px;
-  padding: 2px 6px;
-  background: var(--night);
-  border: 2px solid var(--purple-light);
-  border-bottom-width: 4px;
-  font: inherit;
+.start-avatar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+#start-avatar-canvas {
+  width: 96px;
+  height: 96px;
+  background: rgb(23 18 38 / 80%);
+  border: 3px solid var(--gold-dark);
+  image-rendering: pixelated;
 }
