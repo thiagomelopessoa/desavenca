@@ -4,6 +4,16 @@ Mundo virtual 2D em pixel art com tema dark fantasy, inspirado no Gather Town. C
 
 Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 
+**[Jogar agora](https://thiagomelopessoa.github.io/desavenca/)** (computador, Chrome ou Edge)
+
+![Três jogadores na praça da vila; um deles está falando](docs/vila.webp)
+
+![Catacumbas iluminadas por tochas](docs/catacumbas.webp)
+
+## Instalar como aplicativo
+
+Na tela inicial, clique em **Instalar no computador**. O jogo ganha ícone e janela próprios e se atualiza sozinho. Se o botão não aparecer, use o menu do Chrome em **Transmitir, salvar e compartilhar > Instalar página como app**, ou o do Edge em **Aplicativos**. Continua precisando de internet para abrir.
+
 ## Situação
 
 | Fase | Conteúdo | Estado |
@@ -65,9 +75,10 @@ src/
 ├─ network/   Firebase, presença e envio de posição
 ├─ voice/     microfone, chamadas, proximidade e ajustes de voz
 ├─ screen/    captura e envio da tela
-├─ ui/        tela inicial, HUD, painel de voz, janela da tela e mensagens
+├─ ui/        tela inicial, instalação, HUD, painel de voz, janela da tela e mensagens
 └─ styles/    CSS
 tools/        gerador dos mapas
+public/       ícones e manifesto do aplicativo
 tests/        testes com o executor nativo do Node
 database.rules.json   regras de segurança do banco
 ```

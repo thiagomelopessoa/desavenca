@@ -16,6 +16,7 @@ import { Multiplayer } from './network/Multiplayer.js';
 import { ScreenShare } from './screen/ScreenShare.js';
 import { Hud } from './ui/Hud.js';
 import { MESSAGES, showMessage } from './ui/messages.js';
+import { InstallButton } from './ui/InstallButton.js';
 import { ScreenWindow } from './ui/ScreenWindow.js';
 import { StartScreen } from './ui/StartScreen.js';
 import { VoicePanel } from './ui/VoicePanel.js';
@@ -34,6 +35,8 @@ function openEditor() {
   game.setPaused(true);
   editor.open({ current: avatarCanvas, template: game.getDefaultAvatarImage() });
 }
+
+new InstallButton();
 
 const hud = new Hud({
   onOpenEditor: openEditor,
