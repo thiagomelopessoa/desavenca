@@ -73,7 +73,9 @@ export const GNOME = {
   restIntervalMs: 2000,
   emptyRoomMs: 3000,
   requestTimeoutMs: 8000,
-  searchResults: 5,
+  offerMs: 15000, // tempo para responder "próxima música?"
+  searchResults: 5, // quantos o painel mostra
+  searchSize: 25, // quantos pedimos: custa o mesmo, e o resto vira sugestão
   maxQueryLength: 100,
   searchMemoryMs: 24 * 60 * 60 * 1000, // repetir uma pesquisa no mesmo dia não gasta
   searchMemorySize: 30,

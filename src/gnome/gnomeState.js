@@ -11,6 +11,7 @@ import { isVideoId } from './youtubeLink.js';
 //   current    música tocando, ou null:
 //              { key, videoId, title, byId, byName, startedAt, pausedAt, duration }
 //   queue      lista do que vem depois: { key, videoId, title, byId, byName }
+//   offer      sugestão esperando sim ou não, ou null: um item mais askedAt
 //
 // startedAt é o instante em que o segundo 0 tocou. Com isso qualquer um calcula
 // em que ponto o vídeo está, inclusive quem acabou de chegar.
@@ -50,11 +51,12 @@ export function canDismiss(state, playerId, isHere) {
 const play = (state, item, now) => ({
   ...state,
   followId: item.byId, // o gnomo passa a seguir quem escolheu
+  offer: null,
   current: { ...item, startedAt: now + LEAD_MS, pausedAt: null, duration: null },
 });
 
 export const summon = (state, { playerId, x, y }) =>
-  state ?? { followId: playerId, x: Math.round(x), y: Math.round(y), current: null, queue: [] };
+  state ?? { followId: playerId, x: Math.round(x), y: Math.round(y), current: null, queue: [], offer: null };
 
 export function add(state, { item, now }) {
   if (getAddProblem(state, item.byId)) return state;
@@ -69,6 +71,30 @@ export function advance(state, { key, now }) {
   const [next, ...queue] = state.queue;
   if (!next) return { ...state, current: null };
   return { ...play(state, next, now), queue };
+}
+
+// --- Sugestão ---
+// Só para o silêncio: se alguém pediu algo enquanto isso, o pedido vale mais.
+export function makeOffer(state, { item, now }) {
+  const isQuiet = state && !state.current && state.queue.length === 0 && !state.offer;
+  if (!isQuiet || state.followId !== item.byId) return state;
+  return { ...state, offer: { ...item, askedAt: now } };
+}
+
+export function answerOffer(state, { key, playerId, isAccepted, now }) {
+  if (state?.offer?.key !== key || state.offer.byId !== playerId) return state;
+  if (!isAccepted) return { ...state, offer: null };
+  const { askedAt, ...item } = state.offer;
+  return play(state, item, now);
+}
+
+export const getOfferSeconds = (offer, now) =>
+  Math.max(0, Math.ceil((offer.askedAt + GNOME.offerMs - now) / 1000));
+
+// Qualquer um limpa uma sugestão vencida, caso a pessoa tenha ido embora.
+export function expireOffer(state, { key, now }) {
+  if (state?.offer?.key !== key || getOfferSeconds(state.offer, now) > 0) return state;
+  return { ...state, offer: null };
 }
 
 export function setPaused(state, { key, isPaused, now }) {
@@ -122,6 +148,11 @@ function readCurrent(raw) {
   };
 }
 
+function readOffer(raw) {
+  const item = readItem(raw, raw?.key);
+  return item && Number.isFinite(raw.askedAt) ? { ...item, askedAt: raw.askedAt } : null;
+}
+
 export function fromDatabase(raw) {
   if (!isText(raw?.followId, 80) || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
   const queue = Object.entries(raw.queue ?? {})
@@ -129,7 +160,14 @@ export function fromDatabase(raw) {
     .filter(Boolean)
     .sort((a, b) => (a.key < b.key ? -1 : 1)) // a chave começa pelo horário
     .slice(0, GNOME.maxQueue);
-  return { followId: raw.followId, x: raw.x, y: raw.y, current: readCurrent(raw.current), queue };
+  return {
+    followId: raw.followId,
+    x: raw.x,
+    y: raw.y,
+    current: readCurrent(raw.current),
+    queue,
+    offer: readOffer(raw.offer),
+  };
 }
 
 // O Realtime Database não tem listas: a fila vira um objeto de chave → item.

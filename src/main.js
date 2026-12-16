@@ -16,6 +16,7 @@ import { loadSavedAvatar, saveAvatar } from './editor/avatarImage.js';
 import { MusicGnome } from './gnome/MusicGnome.js';
 import { Multiplayer } from './network/Multiplayer.js';
 import { ScreenShare } from './screen/ScreenShare.js';
+import { GnomeOffer } from './ui/GnomeOffer.js';
 import { GnomePanel } from './ui/GnomePanel.js';
 import { GnomeScreen } from './ui/GnomeScreen.js';
 import { Hud } from './ui/Hud.js';
@@ -64,6 +65,7 @@ const gnome = new MusicGnome({
       if (gnomePanel.dialog.open) gnomePanel.showProblem(MESSAGES[name]);
       else showMessage(MESSAGES[name]);
     },
+    offerView: new GnomeOffer({ onAnswer: (isAccepted) => gnome.answerOffer(isAccepted) }),
     createScreen: () => new GnomeScreen({
       onToggleSize: () => gnome.changeSettings({ isLarge: !gnome.settings.isLarge }),
       onTurnOff: () => gnome.setScreenOn(false),

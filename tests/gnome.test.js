@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { GNOME } from '../src/config/constants.js';
 import { Gnome } from '../src/entities/Gnome.js';
 import {
-  add, advance, canControl, canDismiss, createKey, fromDatabase, getAddProblem, getPosition,
-  isOver, removeFromQueue, setDuration, setPaused, summon, toDatabase,
+  add, advance, answerOffer, canControl, canDismiss, createKey, expireOffer, fromDatabase,
+  getAddProblem, getOfferSeconds, getPosition, isOver, makeOffer, removeFromQueue, setDuration, setPaused, summon, toDatabase,
 } from '../src/gnome/gnomeState.js';
 import { DEFAULT_MUSIC_SETTINGS, sanitizeMusicSettings } from '../src/gnome/musicSettings.js';
+import { chooseNext, getArtist, getSongName } from '../src/gnome/suggestion.js';
 import {
   addSaved, decodeEntities, findSaved, getProblem, looksLikeLink, normalizeQuery, readResults,
 } from '../src/gnome/videoSearch.js';
@@ -195,4 +196,56 @@ test('lembra pesquisas por um dia, até o limite', () => {
   for (let i = 0; i < 50; i++) saved = addSaved(saved, { query: String(i), savedAt: 0, results: [] });
   assert.equal(saved.length, GNOME.searchMemorySize);
   assert.equal(addSaved(saved, { query: '49', savedAt: 1, results: [] }).length, saved.length);
+});
+
+test('descobre artista e música pelos formatos comuns', () => {
+  assert.equal(getArtist({ title: 'Anos Luz', channel: 'Matuê - Topic' }), 'Matuê');
+  assert.equal(getArtist({ title: 'Matuê - Anos Luz 🌠', channel: '30PRAUM' }), 'Matuê');
+  assert.equal(getArtist({ title: 'Hello', channel: 'AdeleVEVO' }), 'Adele');
+  assert.equal(getArtist({ title: 'Spring', channel: 'Blender Studio' }), 'Blender Studio');
+  assert.equal(getSongName('Matuê - Anos Luz 🌠 (Clipe Oficial)'), 'anos luz');
+  assert.equal(getSongName('Máquina do Tempo [Áudio]'), 'maquina do tempo');
+});
+
+test('não sugere o que já tocou, nem em outra gravação', () => {
+  const results = [
+    { videoId: 'a', title: 'Matuê - ANOS LUZ (Ao Vivo)' },
+    { videoId: 'b', title: 'Matuê - Kenny G' },
+    { videoId: 'c', title: 'Matuê - Máquina do Tempo' },
+  ];
+  const first = { videoId: 'x', title: 'Anos Luz' };
+  assert.equal(chooseNext(results, [first]).videoId, 'b');
+  assert.equal(chooseNext(results, [first, results[1]]).videoId, 'c');
+  assert.equal(chooseNext(results, [first, results[1], results[2]]), null);
+  assert.equal(chooseNext([], []), null);
+});
+
+test('a sugestão só aparece no silêncio e só o dono responde', () => {
+  const now = 1000;
+  const item = song('s');
+  let state = makeOffer(start(), { item, now });
+  assert.equal(state.offer.key, 's');
+  assert.equal(makeOffer(state, { item: song('t'), now }), state, 'uma por vez');
+  assert.deepEqual(fromDatabase(JSON.parse(JSON.stringify(toDatabase(state)))), state);
+  const asBia = { key: 's', playerId: 'bia', isAccepted: true, now };
+  assert.equal(answerOffer(state, asBia), state);
+  assert.equal(answerOffer(state, { ...asBia, playerId: 'ana', isAccepted: false }).offer, null);
+  const accepted = answerOffer(state, { ...asBia, playerId: 'ana' });
+  assert.equal(accepted.current.key, 's');
+  assert.equal(accepted.current.askedAt, undefined);
+  assert.equal(accepted.offer, null);
+
+  const busy = add(start(), { item: song('1'), now });
+  assert.equal(makeOffer(busy, { item, now }), busy);
+  assert.equal(makeOffer(start(), { item: song('s', 'bia'), now }).offer, null, 'ele não segue a Bia');
+  state = add(state, { item: song('2', 'bia'), now });
+  assert.equal(state.offer, null, 'um pedido vale mais que a sugestão');
+  assert.equal(state.current.key, '2');
+});
+
+test('a sugestão vence sozinha', () => {
+  const state = makeOffer(start(), { item: song('s'), now: 1000 });
+  assert.equal(getOfferSeconds(state.offer, 1000), 15);
+  assert.equal(expireOffer(state, { key: 's', now: 15000 }), state);
+  assert.equal(expireOffer(state, { key: 's', now: 1000 + GNOME.offerMs }).offer, null);
 });

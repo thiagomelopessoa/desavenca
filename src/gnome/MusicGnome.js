@@ -4,7 +4,8 @@ import { GnomeSprite } from '../render/GnomeSprite.js';
 import { getProximityVolume } from '../voice/proximity.js';
 import * as rules from './gnomeState.js';
 import { loadMusicSettings, saveMusicSettings } from './musicSettings.js';
-import { fetchVideoTitle, VideoUnavailableError } from './videoInfo.js';
+import { chooseNext, getArtist } from './suggestion.js';
+import { fetchVideoInfo, VideoUnavailableError } from './videoInfo.js';
 import { loadApi, YouTubePlayer } from './YouTubePlayer.js';
 import { looksLikeLink, normalizeQuery, searchVideos } from './videoSearch.js';
 import { getVideoId } from './youtubeLink.js';
@@ -16,7 +17,8 @@ const ADD_PROBLEMS = { missing: 'gnomeGone', full: 'gnomeQueueFull', tooMany: 'g
 // o vídeo: cada navegador toca o seu, e todos seguem o mesmo relógio.
 export class MusicGnome {
   // callbacks: onChange() quando algo visível muda, onProblem(nome da mensagem),
-  //            createScreen() devolve a janela do vídeo (ui/GnomeScreen)
+  //            createScreen() devolve a janela do vídeo (ui/GnomeScreen),
+  //            offerView é o balão da sugestão (ui/GnomeOffer)
   constructor({ multiplayer, callbacks }) {
     this.multiplayer = multiplayer;
     this.callbacks = callbacks;
@@ -32,6 +34,8 @@ export class MusicGnome {
     this.failedKey = null; // o que não toca aqui
     this.advancedKey = null; // cujo fim já avisamos
     this.durationKey = null; // cuja duração já enviamos
+    this.expiredKey = null; // sugestão cujo prazo já encerramos
+    this.played = []; // o que já tocou perto de você, para não sugerir de novo
     this.lastSyncAt = 0;
     this.lastRestAt = 0;
     this.isFirstState = true;
@@ -80,8 +84,10 @@ export class MusicGnome {
 
   receive(data) {
     const wasFirst = this.isFirstState;
+    const previous = this.state?.current ?? null;
     this.isFirstState = false;
     this.state = rules.fromDatabase(data);
+    this.rememberPlayed(this.state?.current);
     if (!this.state) this.actor = null;
     else if (!this.actor) {
       this.actor = new Gnome(this.state);
@@ -92,6 +98,7 @@ export class MusicGnome {
       this.actor.isPlaying = this.state.current !== null && this.state.current.pausedAt === null;
     }
     if (wasFirst && this.state) this.clearIfAbandoned();
+    if (previous && this.isSilentAfter(previous)) this.suggestAfter(previous);
     this.sync();
     this.callbacks.onChange();
   }
@@ -143,6 +150,61 @@ export class MusicGnome {
     return this.change((state) => (rules.canDismiss(state, this.selfId, isHere) ? null : state));
   }
 
+  // --- Próxima música? ---
+  rememberPlayed(current) {
+    if (!current || this.played.at(-1)?.videoId === current.videoId) return;
+    this.played = [...this.played, { videoId: current.videoId, title: current.title }].slice(-GNOME.searchSize);
+  }
+
+  // Sua música chegou ao fim e não há outra? Quem pulou queria silêncio.
+  isSilentAfter(previous) {
+    const { state } = this;
+    if (!state || state.current || state.queue.length > 0 || previous.byId !== this.selfId) return false;
+    const position = rules.getPosition(previous, this.multiplayer.serverTime);
+    return previous.duration !== null && position >= previous.duration - 5;
+  }
+
+  async suggestAfter({ videoId }) {
+    if (!this.settings.isSuggesting) return;
+    try {
+      const { mapId } = this.player;
+      const results = await searchVideos(getArtist(await fetchVideoInfo(videoId)));
+      const video = chooseNext(results, this.played);
+      if (!video || this.player.mapId !== mapId) return;
+      const now = this.multiplayer.serverTime;
+      const item = this.createItem(video, now);
+      await this.change((state) => rules.makeOffer(state, { item, now }));
+    } catch (error) {
+      console.warn('Sem sugestão:', error.message); // ninguém pediu: não incomoda
+    }
+  }
+
+  // O que mostrar da sugestão atual, ou null.
+  get offer() {
+    const offer = this.state?.offer;
+    if (!offer) return null;
+    const seconds = rules.getOfferSeconds(offer, this.multiplayer.serverTime);
+    if (seconds === 0) return null;
+    return { title: offer.title, byName: offer.byName, seconds, canAnswer: offer.byId === this.selfId };
+  }
+
+  answerOffer(isAccepted) {
+    if (!this.offer?.canAnswer) return;
+    const { key } = this.state.offer;
+    const now = this.multiplayer.serverTime;
+    this.change((state) => rules.answerOffer(state, { key, playerId: this.selfId, isAccepted, now }));
+  }
+
+  syncOffer() {
+    const { offer } = this;
+    this.callbacks.offerView.show(offer);
+    const pending = this.state?.offer;
+    if (!pending || offer || this.expiredKey === pending.key) return;
+    this.expiredKey = pending.key; // avisa uma vez só
+    const now = this.multiplayer.serverTime;
+    this.change((state) => rules.expireOffer(state, { key: pending.key, now }));
+  }
+
   // Link vai direto para a fila. Qualquer outro texto vira pesquisa.
   // Devolve { problem, results }: o nome da mensagem de erro ou null, e a lista
   // de vídeos para a pessoa escolher, se pesquisou.
@@ -151,7 +213,7 @@ export class MusicGnome {
     if (!normalizeQuery(text)) return { problem: 'gnomeEmpty', results: null };
     if (looksLikeLink(text)) return { problem: 'gnomeBadLink', results: null };
     try {
-      const results = await searchVideos(text);
+      const results = (await searchVideos(text)).slice(0, GNOME.searchResults);
       return { problem: results.length === 0 ? 'gnomeNothingFound' : null, results };
     } catch (error) {
       console.warn('Pesquisa:', error.message);
@@ -166,23 +228,27 @@ export class MusicGnome {
     if (earlyProblem) return ADD_PROBLEMS[earlyProblem];
 
     const { mapId } = this.player;
-    let title;
+    let info;
     try {
-      title = await fetchVideoTitle(videoId);
+      info = await fetchVideoInfo(videoId);
     } catch (error) {
       console.warn('Vídeo:', error);
       return error instanceof VideoUnavailableError ? 'gnomeUnavailable' : 'gnomeNoAnswer';
     }
     if (this.player.mapId !== mapId) return 'gnomeGone'; // mudou de mapa enquanto esperava
-    return this.addVideo({ videoId, title });
+    return this.addVideo({ videoId, title: info.title });
+  }
+
+  createItem({ videoId, title }, now) {
+    return {
+      key: rules.createKey(now), videoId, title, byId: this.selfId, byName: this.player.name,
+    };
   }
 
   // Devolve o nome da mensagem de erro, ou null se deu certo.
-  async addVideo({ videoId, title }) {
+  async addVideo(video) {
     const now = this.multiplayer.serverTime;
-    const item = {
-      key: rules.createKey(now), videoId, title, byId: this.selfId, byName: this.player.name,
-    };
+    const item = this.createItem(video, now);
     let problem = null;
     const isDone = await this.change((state) => {
       problem = rules.getAddProblem(state, item.byId);
@@ -249,10 +315,12 @@ export class MusicGnome {
 
   // toPage converte um ponto do mundo em pixels da página.
   placeScreen(toPage) {
-    if (!this.screen || !this.actor) return;
+    if (!this.actor) return;
     const { x, y } = this.actor;
     // Alto o bastante para não tapar o nome de quem está ao lado dele.
-    this.screen.place({ head: toPage(x, y - 46), feet: toPage(x, y + 6) });
+    const anchor = { head: toPage(x, y - 46), feet: toPage(x, y + 6) };
+    this.screen?.place(anchor);
+    this.callbacks.offerView.place(anchor);
   }
 
   isGnomeAt({ x, y }) {
@@ -279,6 +347,7 @@ export class MusicGnome {
       this.closeScreen();
     }
     if (current && rules.isOver(current, this.multiplayer.serverTime)) this.announceEnd(current.key);
+    this.syncOffer();
   }
 
   shouldWatch(current) {

@@ -1,8 +1,8 @@
 import { STORAGE_KEYS } from '../config/constants.js';
 import { readStorage, writeStorage } from '../core/storage.js';
 
-// Volume, mudo e tamanho são só seus: ninguém mais é afetado.
-export const DEFAULT_MUSIC_SETTINGS = { volume: 0.5, isMuted: false, isLarge: false };
+// São só seus. isSuggesting liga o "próxima música?" quando seus pedidos acabam.
+export const DEFAULT_MUSIC_SETTINGS = { volume: 0.5, isMuted: false, isLarge: false, isSuggesting: true };
 
 export function sanitizeMusicSettings(saved) {
   const settings = { ...DEFAULT_MUSIC_SETTINGS };

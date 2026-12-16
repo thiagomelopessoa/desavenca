@@ -95,6 +95,30 @@
               }
             }
           },
+          "offer": {
+            ".validate": "newData.hasChildren(['key', 'videoId', 'title', 'byId', 'byName', 'askedAt']) && (newData.child('byId').val().beginsWith(auth.uid + '_') || (data.child('key').val() === newData.child('key').val() && data.child('videoId').val() === newData.child('videoId').val() && data.child('byId').val() === newData.child('byId').val()))",
+            "key": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "videoId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{11}$/)"
+            },
+            "title": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "byId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+            },
+            "byName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+            },
+            "askedAt": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
           "$other": {
             ".validate": false
           }

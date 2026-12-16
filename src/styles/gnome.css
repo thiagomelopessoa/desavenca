@@ -178,3 +178,49 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.gnome-offer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  width: 300px;
+  padding: 12px 14px;
+  background: var(--night);
+  border: 3px solid var(--gold-dark);
+  text-align: center;
+}
+
+.gnome-offer-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--gold-light);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.gnome-offer-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gnome-offer-buttons button {
+  flex: 1;
+  padding: 6px;
+}
+
+.gnome-offer-status {
+  margin-top: 8px;
+  color: #a99fc0;
+  font-size: 15px;
+}
+
+.gnome-suggesting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}

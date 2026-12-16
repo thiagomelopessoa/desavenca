@@ -127,6 +127,8 @@
         <label><input id="gnome-mute" type="checkbox" /> Mudo</label>
       </div>
 
+      <label class="gnome-suggesting"><input id="gnome-suggesting" type="checkbox" /> Sugerir outra quando meus pedidos acabarem</label>
+
       <h3>Fila</h3>
       <ul id="gnome-queue" class="gnome-queue"></ul>
       <button id="gnome-dismiss" class="button-secondary" type="button">Mandar embora</button>
@@ -206,6 +208,16 @@
         <video autoplay playsinline></video>
       </section>
     </template>
+
+    <section id="gnome-offer" class="gnome-offer" aria-label="Sugestão do gnomo" hidden>
+      <p>Próxima música?</p>
+      <p class="gnome-offer-title" role="status"></p>
+      <div class="gnome-offer-buttons">
+        <button class="button-primary gnome-yes" type="button">Sim</button>
+        <button class="button-secondary gnome-no" type="button">Não</button>
+      </div>
+      <p class="gnome-offer-status"></p>
+    </section>
 
     <template id="gnome-screen">
       <section class="gnome-screen" aria-label="Vídeo do gnomo">

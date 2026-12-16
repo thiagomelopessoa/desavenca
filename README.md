@@ -155,6 +155,7 @@ Clique em **Chamar gnomo**. Ele aparece com uma caixa de som e segue você. Cliq
 - O gnomo passa a seguir quem pediu o que está tocando. Só essa pessoa pausa e pula. Se ela sair do mapa, qualquer um pode.
 - A tela fica em cima dele e pode aumentar ou ir para tela cheia. O som diminui com a distância, e longe demais o vídeo desliga.
 - Volume, mudo e tamanho são só seus. O YouTube não permite tocar com o vídeo escondido, então desligar a tela também desliga o som para você.
+- Quando a fila acaba, ele pergunta **"Próxima música?"** com uma sugestão do mesmo artista. Só quem ele segue responde, em até 15 segundos. Dá para desligar no painel.
 - Quando o mapa fica vazio, o gnomo some na próxima visita.
 
 ### Ligar a pesquisa por nome
@@ -166,12 +167,13 @@ Sem uma chave do YouTube, o gnomo toca só por link. Para pesquisar:
 3. Copie `src/config/youtube.config.example.js` para `src/config/youtube.config.js` e cole a chave nele. O git ignora esse arquivo.
 4. Para o site publicado pelo GitHub Pages, crie também o secret `YOUTUBE_API_KEY` só com a chave.
 
-A chave fica visível para quem abre o site, como em qualquer app sem servidor. Quem impede o uso em outros sites são as restrições do passo 2. São 100 pesquisas por dia, somando todos os jogadores. Repetir uma pesquisa no mesmo dia e no mesmo navegador não gasta, e links nunca gastam.
+A chave fica visível para quem abre o site, como em qualquer app sem servidor. Quem impede o uso em outros sites são as restrições do passo 2. São 100 pesquisas por dia, somando todos os jogadores. Repetir uma pesquisa no mesmo dia e no mesmo navegador não gasta, e links nunca gastam. Cada busca traz até 25 vídeos, e as sugestões seguintes do mesmo artista saem da mesma lista.
 
 ### Como funciona
 
 - **Ninguém transmite o vídeo.** O banco guarda só o vídeo e o instante em que ele começou, no relógio do servidor. Cada navegador usa o player oficial e calcula em que segundo deveria estar.
 - **Transações.** Toda mudança passa por uma função pura em `src/gnome/gnomeState.js`, aplicada em transação. Se duas pessoas pedem juntas, as duas entram na fila. Se todos avisam que a música acabou, só uma avança.
+- **Sugestões.** O YouTube não abre mais os recomendados dele para outros sites. O jogo descobre o artista, pesquisa por ele e pula o que já tocou, mesmo em outra gravação.
 - **Pegadas.** O gnomo anda sobre o caminho de quem ele segue, então desvia de paredes sem calcular rota.
 
 ### Limites

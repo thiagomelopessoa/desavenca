@@ -40,7 +40,7 @@ export function decodeEntities(text) {
 export function readResults(data) {
   return (Array.isArray(data?.items) ? data.items : [])
     .filter((item) => isVideoId(item?.id?.videoId))
-    .slice(0, GNOME.searchResults)
+    .slice(0, GNOME.searchSize)
     .map(({ id, snippet }) => ({
       videoId: id.videoId,
       title: decodeEntities(String(snippet?.title || 'Sem título')).slice(0, GNOME.maxTitleLength),
@@ -91,7 +91,7 @@ export async function searchVideos(text) {
     type: 'video',
     videoEmbeddable: 'true', // só o que pode tocar fora do YouTube
     videoSyndicated: 'true',
-    maxResults: String(GNOME.searchResults),
+    maxResults: String(GNOME.searchSize),
     regionCode: 'BR',
     relevanceLanguage: 'pt',
     q: query,
