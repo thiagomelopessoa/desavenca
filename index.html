@@ -46,6 +46,7 @@
       <div class="hud-buttons">
         <button id="hud-mic" class="button-secondary" type="button" title="Atalho: M">Ligar microfone</button>
         <button id="hud-voice" class="button-secondary" type="button">Voz</button>
+        <button id="hud-screen" class="button-secondary" type="button">Mostrar tela</button>
         <button id="hud-editor" class="button-secondary" type="button">Avatar</button>
       </div>
     </div>
@@ -150,6 +151,18 @@
 
       <p id="editor-status" class="editor-status" role="status"></p>
     </dialog>
+
+    <div id="screens"></div>
+    <template id="screen-window">
+      <section class="screen-window">
+        <header class="screen-header">
+          <span class="screen-title"></span>
+          <button class="button-secondary screen-minimize" type="button">Minimizar</button>
+          <button class="button-secondary screen-fullscreen" type="button">Tela cheia</button>
+        </header>
+        <video autoplay playsinline></video>
+      </section>
+    </template>
 
     <div id="messages" class="messages" role="status"></div>
 

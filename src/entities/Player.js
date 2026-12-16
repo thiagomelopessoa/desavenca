@@ -14,6 +14,7 @@ export class Player {
     this.isMoving = false;
     this.walkTime = 0;
     this.isSpeaking = false; // quem sabe é a classe VoiceChat
+    this.isSharing = false; // e aqui, a ScreenShare
   }
 
   placeAt(mapId, { x, y }) {

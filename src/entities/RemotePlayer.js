@@ -17,6 +17,7 @@ export class RemotePlayer {
     this.isMoving = isMoving;
     this.walkTime = 0;
     this.isSpeaking = false; // quem sabe é a classe VoiceChat
+    this.isSharing = false; // e aqui, a ScreenShare
     this.snapshots = [{ time: now, x, y, direction, isMoving }];
   }
 

@@ -12,8 +12,13 @@ function describeCompany(otherCount) {
 
 // Informações e botões por cima do jogo.
 export class Hud {
-  constructor({ onOpenEditor }) {
+  constructor({ onOpenEditor, onToggleScreen }) {
     document.querySelector('#hud-editor').addEventListener('click', onOpenEditor);
+    this.screenButton = document.querySelector('#hud-screen');
+    this.screenButton.addEventListener('click', () => {
+      this.screenButton.blur(); // senão a barra de espaço clicaria nele de novo
+      onToggleScreen();
+    });
     this.root = document.querySelector('#hud');
     this.banner = document.querySelector('#map-banner');
     this.status = document.querySelector('#hud-status');
@@ -26,6 +31,11 @@ export class Hud {
   showStatus(status, otherCount) {
     this.status.dataset.status = status;
     this.status.textContent = STATUS_TEXTS[status] ?? describeCompany(otherCount);
+  }
+
+  showSharing(isSharing) {
+    this.screenButton.textContent = isSharing ? 'Parar de mostrar' : 'Mostrar tela';
+    this.screenButton.classList.toggle('is-live', isSharing);
   }
 
   announceMap(mapName) {

@@ -7,8 +7,8 @@ const ICON_HEIGHT = 8;
 const ABOVE_NAME = 16;
 
 // Barrinhas de som acima do nome de quem está falando.
-export function drawSpeakingIcon(ctx, camera, actor, time) {
-  const left = Math.round(actor.x) - camera.x - Math.floor(ICON_WIDTH / 2);
+export function drawSpeakingIcon(ctx, camera, actor, time, offsetX) {
+  const left = Math.round(actor.x) - camera.x - Math.floor(ICON_WIDTH / 2) + offsetX;
   const bottom = Math.round(actor.y) - camera.y - AVATAR_SIZE - ABOVE_NAME;
 
   for (let i = 0; i < BARS; i++) {

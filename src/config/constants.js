@@ -44,6 +44,16 @@ export const VOICE = {
   retryMs: 1500,
 };
 
+// --- Tela ---
+export const SCREEN = {
+  maxWidth: 1920,
+  maxHeight: 1080,
+  maxFrameRate: 15,
+  updateIntervalMs: 250,
+  callTimeoutMs: 8000,
+  retryMs: 2000,
+};
+
 // --- localStorage ---
 export const STORAGE_KEYS = {
   voice: 'desavenca:voice',

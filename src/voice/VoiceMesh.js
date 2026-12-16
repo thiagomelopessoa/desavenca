@@ -10,7 +10,8 @@ const RECONNECT_MS = 4000;
 // vai direto entre os dois (P2P), criptografado, sem passar por servidor.
 // "Malha" quer dizer que cada pessoa tem uma ligação com cada uma das outras.
 export class VoiceMesh {
-  // handlers: shouldAccept(id), onStream(id, stream), onEnd(id), onStatus(isOnline)
+  // handlers: shouldAccept(id), onStream(id, stream), onEnd(id), onStatus(isOnline),
+  //           onScreenCall(id, chamada)
   constructor({ playerId, outgoingStream, handlers }) {
     this.playerId = playerId;
     this.outgoingStream = outgoingStream;
@@ -57,10 +58,20 @@ export class VoiceMesh {
     if (call) this.track(id, call);
   }
 
+  // Chamada à parte, só de ida. Quem cuida dela é a classe ScreenShare.
+  callScreen(id, stream) {
+    if (!this.peer.open) return undefined;
+    return this.peer.call(ID_PREFIX + id, stream, { metadata: { kind: 'screen' } });
+  }
+
   receive(call) {
     const id = call.peer.slice(ID_PREFIX.length);
     if (!call.peer.startsWith(ID_PREFIX) || !this.handlers.shouldAccept(id)) {
       call.close();
+      return;
+    }
+    if (call.metadata?.kind === 'screen') {
+      this.handlers.onScreenCall(id, call);
       return;
     }
     this.hangUp(id); // se ligou de novo, é porque a anterior caiu

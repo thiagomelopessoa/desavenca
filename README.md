@@ -1,6 +1,6 @@
 # Desavença
 
-Mundo virtual 2D em pixel art com tema dark fantasy, inspirado no Gather Town. O objetivo final é que cada pessoa entre com um avatar que ela mesma desenhou, ande pelos mapas, converse por voz e compartilhe a tela.
+Mundo virtual 2D em pixel art com tema dark fantasy, inspirado no Gather Town. Cada pessoa entra com um avatar que ela mesma desenhou, anda pelos mapas, conversa por voz com quem está perto e compartilha a tela.
 
 Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 
@@ -12,7 +12,7 @@ Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 | 2 | Editor de avatar 32x32, com importação de imagem | Pronta |
 | 3 | Multiplayer com Firebase Realtime Database | Pronta |
 | 4 | Voz por proximidade com WebRTC (PeerJS) | Pronta |
-| 5 | Compartilhamento de tela | A fazer |
+| 5 | Compartilhamento de tela | Pronta |
 
 ## Como rodar
 
@@ -28,7 +28,7 @@ Abra o endereço que aparecer no terminal, normalmente `http://localhost:5173`. 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Testa colisão, editor, rede, voz, nomes e a integridade dos mapas |
+| `npm test` | Testa colisão, editor, rede, voz, tela, nomes e a integridade dos mapas |
 | `npm run build` | Gera a versão final em `dist/` |
 | `npm run preview` | Abre a versão final localmente |
 | `npm run maps` | Recria os mapas do zero (**sobrescreve** `src/maps/*.json`) |
@@ -64,7 +64,8 @@ src/
 ├─ editor/    editor de avatar e importação de imagem
 ├─ network/   Firebase, presença e envio de posição
 ├─ voice/     microfone, chamadas, proximidade e ajustes de voz
-├─ ui/        tela inicial, HUD, painel de voz e mensagens
+├─ screen/    captura e envio da tela
+├─ ui/        tela inicial, HUD, painel de voz, janela da tela e mensagens
 └─ styles/    CSS
 tools/        gerador dos mapas
 tests/        testes com o executor nativo do Node
@@ -124,6 +125,33 @@ A voz usa o multiplayer para saber quem está perto, então precisa do Firebase 
 - Em P2P, cada participante pode descobrir o endereço IP do outro. É assim com qualquer chamada direta.
 - Algumas redes (empresas, 4G) bloqueiam a ligação direta, e o áudio precisa passar por um servidor TURN. Os gratuitos do PeerJS não têm garantia. Para uso sério, contrate um e informe em `src/voice/VoiceMesh.js`.
 
+## Compartilhar a tela
+
+Clique em **Mostrar tela** e escolha uma janela, aba ou monitor. Quem está perto (a mesma distância da voz) recebe uma janela flutuante que arrasta, redimensiona, minimiza e vai para tela cheia.
+
+- Ao compartilhar uma aba, o som dela pode ir junto. O som do sistema inteiro fica de fora, porque devolveria as vozes do jogo.
+- Parar pelo botão do navegador ou fechar a janela mostrada encerra tudo.
+- O monitor sobre o nome indica quem está mostrando.
+- Cada espectador recebe uma cópia do vídeo direto do seu computador, então muita gente assistindo exige boa internet de envio. A captura é limitada a 1080p e 15 quadros por segundo.
+
+## Publicar
+
+O microfone e a tela exigem HTTPS, que as duas opções abaixo dão de graça. Faça o build no seu computador, com o `firebase.config.js` preenchido: ele não está no git, então um build feito na nuvem a partir do repositório sairia em modo solitário.
+
+**Netlify, sem instalar nada**
+
+1. Rode `npm run build`.
+2. Abra [app.netlify.com/drop](https://app.netlify.com/drop) e arraste a pasta `dist`.
+3. Para atualizar, gere o build de novo e arraste a pasta na aba **Deploys** do site.
+
+**Firebase Hosting**
+
+1. Rode `npm run build` e depois `npx firebase-tools login`.
+2. Rode `npx firebase-tools init hosting`, escolha o seu projeto, informe `dist` como pasta pública e **não** sobrescreva o `index.html`.
+3. Rode `npx firebase-tools deploy --only hosting`.
+
+Antes de divulgar o endereço, confira se as regras do `database.rules.json` estão publicadas. Qualquer pessoa com o link pode entrar.
+
 ## Editar um mapa
 
 Cada JSON tem três camadas do mesmo tamanho:
@@ -146,4 +174,4 @@ Se um PNG faltar ou for pequeno demais, o jogo avisa e volta para a arte provis�
 
 ## Tecnologias
 
-JavaScript (ES modules), Canvas 2D, HTML, CSS e [Vite](https://vite.dev). Fontes Press Start 2P e Pixelify Sans, via Fontsource. Firebase (Realtime Database e login anônimo) no multiplayer. [PeerJS](https://peerjs.com) na voz.
+JavaScript (ES modules), Canvas 2D, HTML, CSS e [Vite](https://vite.dev). Fontes Press Start 2P e Pixelify Sans, via Fontsource. Firebase (Realtime Database e login anônimo) no multiplayer. [PeerJS](https://peerjs.com) na voz e na tela.

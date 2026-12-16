@@ -10,6 +10,7 @@ import { FadeTransition } from '../render/FadeTransition.js';
 import { Fog } from '../render/Fog.js';
 import { Lighting } from '../render/Lighting.js';
 import { loadNameFont, NameTagRenderer } from '../render/NameTag.js';
+import { drawSharingIcon } from '../render/SharingIcon.js';
 import { drawSpeakingIcon } from '../render/SpeakingIcon.js';
 import { Vignette } from '../render/Vignette.js';
 import { WorldRenderer } from '../render/WorldRenderer.js';
@@ -166,7 +167,10 @@ export class Game {
     this.vignette.draw(ctx);
     for (const actor of actors) {
       this.nameTags.draw(ctx, camera, actor);
-      if (actor.isSpeaking) drawSpeakingIcon(ctx, camera, actor, time);
+      // Com os dois ícones, cada um vai para um lado.
+      const offset = actor.isSpeaking && actor.isSharing ? 9 : 0;
+      if (actor.isSpeaking) drawSpeakingIcon(ctx, camera, actor, time, -offset);
+      if (actor.isSharing) drawSharingIcon(ctx, camera, actor, offset);
     }
     this.fade.draw(ctx, width, height);
   }

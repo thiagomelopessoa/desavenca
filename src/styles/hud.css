@@ -47,11 +47,11 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
-  max-width: 60vw;
+  max-width: max(60vw, calc(100vw - 240px));
   pointer-events: auto;
 }
 
-/* Vermelho enquanto sua voz está saindo. */
+/* Vermelho enquanto sua voz ou sua tela está saindo. */
 .hud-buttons .is-live {
   background: var(--blood);
   border-color: #e8423f;

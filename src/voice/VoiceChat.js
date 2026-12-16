@@ -15,6 +15,7 @@ export class VoiceChat {
   constructor({ multiplayer, callbacks }) {
     this.multiplayer = multiplayer;
     this.callbacks = callbacks;
+    this.onScreenCall = (id, call) => call.close(); // ScreenShare assume depois
     this.settings = loadVoiceSettings();
     this.isMuted = true; // ninguém entra já sendo ouvido
     this.isTesting = false;
@@ -134,6 +135,7 @@ export class VoiceChat {
           shouldAccept: (id) => this.shouldAccept(id),
           onStream: (id, stream) => this.addVoice(id, stream),
           onEnd: (id) => this.removeVoice(id),
+          onScreenCall: (id, call) => this.onScreenCall(id, call),
           onStatus: (isOnline) => {
             this.isOnline = isOnline;
             this.callbacks.onChange();

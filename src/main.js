@@ -6,14 +6,17 @@ import './styles/start-screen.css';
 import './styles/hud.css';
 import './styles/editor.css';
 import './styles/voice.css';
+import './styles/screen.css';
 
 import { exportSheets } from './art/spriteSheetLoader.js';
 import { Game } from './core/Game.js';
 import { AvatarEditor } from './editor/AvatarEditor.js';
 import { loadSavedAvatar, saveAvatar } from './editor/avatarImage.js';
 import { Multiplayer } from './network/Multiplayer.js';
+import { ScreenShare } from './screen/ScreenShare.js';
 import { Hud } from './ui/Hud.js';
 import { MESSAGES, showMessage } from './ui/messages.js';
+import { ScreenWindow } from './ui/ScreenWindow.js';
 import { StartScreen } from './ui/StartScreen.js';
 import { VoicePanel } from './ui/VoicePanel.js';
 import { VoiceChat } from './voice/VoiceChat.js';
@@ -32,7 +35,10 @@ function openEditor() {
   editor.open({ current: avatarCanvas, template: game.getDefaultAvatarImage() });
 }
 
-const hud = new Hud({ onOpenEditor: openEditor });
+const hud = new Hud({
+  onOpenEditor: openEditor,
+  onToggleScreen: () => (screenShare.isSharing ? screenShare.stop() : screenShare.start()),
+});
 
 const multiplayer = new Multiplayer({
   onStatusChange: (status, otherCount) => hud.showStatus(status, otherCount),
@@ -74,12 +80,22 @@ const voicePanel = new VoicePanel({
 
 new VoiceKeys({ voice, onToggleMute: () => voice.setMuted(!voice.isMuted) });
 
+const screenShare = new ScreenShare({
+  voice,
+  callbacks: {
+    onChange: () => hud.showSharing(screenShare.isSharing),
+    onProblem: showMessage,
+    createWindow: (name) => new ScreenWindow(name),
+  },
+});
+
 const startScreen = new StartScreen({
   onOpenEditor: openEditor,
   onEnter: async (name) => {
     hud.show();
     await game.enter(name);
     voice.start(game.player);
+    screenShare.activate(game.player);
   },
 });
 
@@ -96,5 +112,5 @@ try {
 
 // Ferramentas de desenvolvimento no console. Não entram no build final.
 if (import.meta.env.DEV) {
-  window.desavenca = { game, editor, multiplayer, voice, exportSheets };
+  window.desavenca = { game, editor, multiplayer, voice, screenShare, exportSheets };
 }
