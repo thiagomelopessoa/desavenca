@@ -11,6 +11,7 @@ import { looksLikeLink, normalizeQuery, searchVideos } from './videoSearch.js';
 import { getVideoId } from './youtubeLink.js';
 
 const SOLO_ID = 'solo';
+const PLAYBACK_ERROR = 5; // o player tropeçou; os outros códigos são recusas do vídeo
 const ADD_PROBLEMS = { missing: 'gnomeGone', full: 'gnomeQueueFull', tooMany: 'gnomeTooMany' };
 
 // Junta o gnomo do mapa, a fila compartilhada e o seu player. Ninguém transmite
@@ -32,6 +33,7 @@ export class MusicGnome {
     this.playingKey = null; // o que o nosso player carregou
     this.wasPaused = false;
     this.failedKey = null; // o que não toca aqui
+    this.retries = { key: null, count: 0 };
     this.advancedKey = null; // cujo fim já avisamos
     this.durationKey = null; // cuja duração já enviamos
     this.expiredKey = null; // sugestão cujo prazo já encerramos
@@ -291,6 +293,7 @@ export class MusicGnome {
   setScreenOn(isOn) {
     this.isScreenOn = isOn;
     this.failedKey = null; // ligar de novo também serve para tentar outra vez
+    this.retries = { key: null, count: 0 };
     this.sync();
     this.callbacks.onChange();
   }
@@ -450,11 +453,23 @@ export class MusicGnome {
     this.advance(key);
   }
 
+  // Carrega de novo, já no ponto em que os outros estão.
+  retryVideo(key) {
+    if (this.retries.key !== key) this.retries = { key, count: 0 };
+    if (this.retries.count >= GNOME.maxVideoRetries) return false;
+    this.retries.count += 1;
+    setTimeout(() => {
+      if (this.playingKey === key) this.playingKey = null; // o próximo sync recarrega
+    }, GNOME.videoRetryMs);
+    return true;
+  }
+
   // Dono proibiu tocar fora do YouTube, vídeo apagado, bloqueado no país...
   handleVideoError(code) {
     const current = this.getLoadedItem();
     if (!current) return;
     console.warn(`YouTube recusou ${current.videoId}: código ${code}`);
+    if (code === PLAYBACK_ERROR && this.retryVideo(current.key)) return;
     this.failedKey = current.key;
     this.callbacks.onProblem('gnomeUnavailable');
     // Se tocou para alguém, o problema é só daqui. Se não, passa para a próxima.

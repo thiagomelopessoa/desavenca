@@ -73,6 +73,8 @@ export const GNOME = {
   restIntervalMs: 2000,
   emptyRoomMs: 3000,
   requestTimeoutMs: 8000,
+  maxVideoRetries: 3,
+  videoRetryMs: 1500,
   offerMs: 15000, // tempo para responder "próxima música?"
   searchResults: 5, // quantos o painel mostra
   searchSize: 25, // quantos pedimos: custa o mesmo, e o resto vira sugestão
