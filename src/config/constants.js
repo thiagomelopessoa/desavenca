@@ -30,8 +30,23 @@ export const SEND_INTERVAL_MS = 100; // no máximo 10 envios por segundo
 export const INTERPOLATION_DELAY_MS = SEND_INTERVAL_MS * 2;
 export const CONNECTION_TIMEOUT_MS = 12000;
 
+// --- Voz --- (distâncias em pixels do mundo; um tile tem 16)
+export const VOICE = {
+  fullVolumeDistance: 56,
+  hearingDistance: 224,
+  connectDistance: 300,
+  disconnectDistance: 380,
+  keepBonus: 32, // preferência por quem já está ligado
+  maxPeers: 5, // com você, seis pessoas conversando
+  updateIntervalMs: 100,
+  newcomerDelayMs: 2000, // tempo para quem chegou ligar a própria voz
+  callTimeoutMs: 6000,
+  retryMs: 1500,
+};
+
 // --- localStorage ---
 export const STORAGE_KEYS = {
+  voice: 'desavenca:voice',
   playerName: 'desavenca:playerName',
   avatar: 'desavenca:avatar',
 };

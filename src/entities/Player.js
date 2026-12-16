@@ -13,6 +13,7 @@ export class Player {
     this.direction = 'down';
     this.isMoving = false;
     this.walkTime = 0;
+    this.isSpeaking = false; // quem sabe é a classe VoiceChat
   }
 
   placeAt(mapId, { x, y }) {

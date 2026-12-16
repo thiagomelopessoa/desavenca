@@ -5,6 +5,7 @@ import './styles/controls.css';
 import './styles/start-screen.css';
 import './styles/hud.css';
 import './styles/editor.css';
+import './styles/voice.css';
 
 import { exportSheets } from './art/spriteSheetLoader.js';
 import { Game } from './core/Game.js';
@@ -14,6 +15,9 @@ import { Multiplayer } from './network/Multiplayer.js';
 import { Hud } from './ui/Hud.js';
 import { MESSAGES, showMessage } from './ui/messages.js';
 import { StartScreen } from './ui/StartScreen.js';
+import { VoicePanel } from './ui/VoicePanel.js';
+import { VoiceChat } from './voice/VoiceChat.js';
+import { VoiceKeys } from './voice/VoiceKeys.js';
 
 let avatarCanvas = null; // desenho atual, ou null para o viajante padrão
 
@@ -50,11 +54,32 @@ const editor = new AvatarEditor({
   onClose: () => game.setPaused(false),
 });
 
+const voice = new VoiceChat({
+  multiplayer,
+  callbacks: {
+    onChange: () => voicePanel.refresh(),
+    // O painel aberto cobre os avisos comuns, então o erro aparece nele.
+    onProblem: (message) => {
+      if (voicePanel.dialog.open) voicePanel.showProblem(message);
+      else showMessage(message);
+    },
+  },
+});
+
+const voicePanel = new VoicePanel({
+  voice,
+  onOpen: () => game.setPaused(true),
+  onClose: () => game.setPaused(false),
+});
+
+new VoiceKeys({ voice, onToggleMute: () => voice.setMuted(!voice.isMuted) });
+
 const startScreen = new StartScreen({
   onOpenEditor: openEditor,
   onEnter: async (name) => {
     hud.show();
     await game.enter(name);
+    voice.start(game.player);
   },
 });
 
@@ -71,5 +96,5 @@ try {
 
 // Ferramentas de desenvolvimento no console. Não entram no build final.
 if (import.meta.env.DEV) {
-  window.desavenca = { game, editor, multiplayer, exportSheets };
+  window.desavenca = { game, editor, multiplayer, voice, exportSheets };
 }

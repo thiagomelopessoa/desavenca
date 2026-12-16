@@ -11,7 +11,7 @@ Feito com JavaScript puro e Canvas 2D, sem engine e sem framework de interface.
 | 1 | Mundo single player: três mapas, portais, colisão, luz e névoa | Pronta |
 | 2 | Editor de avatar 32x32, com importação de imagem | Pronta |
 | 3 | Multiplayer com Firebase Realtime Database | Pronta |
-| 4 | Voz por proximidade com WebRTC (PeerJS) | A fazer |
+| 4 | Voz por proximidade com WebRTC (PeerJS) | Pronta |
 | 5 | Compartilhamento de tela | A fazer |
 
 ## Como rodar
@@ -28,7 +28,7 @@ Abra o endereço que aparecer no terminal, normalmente `http://localhost:5173`. 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Testa colisão, editor, rede, nomes e a integridade dos mapas |
+| `npm test` | Testa colisão, editor, rede, voz, nomes e a integridade dos mapas |
 | `npm run build` | Gera a versão final em `dist/` |
 | `npm run preview` | Abre a versão final localmente |
 | `npm run maps` | Recria os mapas do zero (**sobrescreve** `src/maps/*.json`) |
@@ -63,7 +63,8 @@ src/
 ├─ maps/      os mapas em JSON
 ├─ editor/    editor de avatar e importação de imagem
 ├─ network/   Firebase, presença e envio de posição
-├─ ui/        tela inicial, HUD e mensagens
+├─ voice/     microfone, chamadas, proximidade e ajustes de voz
+├─ ui/        tela inicial, HUD, painel de voz e mensagens
 └─ styles/    CSS
 tools/        gerador dos mapas
 tests/        testes com o executor nativo do Node
@@ -102,6 +103,27 @@ O git ignora o `firebase.config.js`. A `apiKey` do Firebase identifica o projeto
 - Cada pessoa entra com uma conta anônima, e as regras só deixam mexer no próprio personagem.
 - Tudo que chega da rede é conferido antes de ser usado, inclusive o tamanho real da imagem do avatar.
 
+## Voz por proximidade
+
+A voz usa o multiplayer para saber quem está perto, então precisa do Firebase configurado.
+
+- Todos entram **ouvindo**, com o microfone desligado. Clique em **Ligar microfone** ou aperte **M**.
+- Até 3,5 tiles de distância o volume é cheio. Depois cai, e some a 14 tiles.
+- Em **Voz** ficam microfone, saída, volume geral, teste com medidor, mudo, voz contínua ou aperte-para-falar (com tecla à escolha), supressão de ruído e cancelamento de eco.
+- As barrinhas sobre o nome mostram quem está falando.
+- O navegador só libera o microfone em **HTTPS ou localhost**. Abrir pelo IP da rede local (`http://192.168...`) não funciona.
+
+### Como funciona
+
+- **Malha P2P.** O PeerJS apresenta um navegador ao outro, e o áudio vai direto entre eles, criptografado. Cada pessoa tem uma ligação com cada outra por perto, no máximo 5.
+- **Só liga para quem está perto.** A ligação abre um pouco antes do alcance da voz e fecha um pouco depois, para não ficar indecisa na fronteira.
+- **Mudo de verdade.** Desligar o microfone libera o aparelho, e a luz de gravação do navegador apaga.
+
+### Limites
+
+- Em P2P, cada participante pode descobrir o endereço IP do outro. É assim com qualquer chamada direta.
+- Algumas redes (empresas, 4G) bloqueiam a ligação direta, e o áudio precisa passar por um servidor TURN. Os gratuitos do PeerJS não têm garantia. Para uso sério, contrate um e informe em `src/voice/VoiceMesh.js`.
+
 ## Editar um mapa
 
 Cada JSON tem três camadas do mesmo tamanho:
@@ -124,4 +146,4 @@ Se um PNG faltar ou for pequeno demais, o jogo avisa e volta para a arte provis�
 
 ## Tecnologias
 
-JavaScript (ES modules), Canvas 2D, HTML, CSS e [Vite](https://vite.dev). Fontes Press Start 2P e Pixelify Sans, via Fontsource. Firebase (Realtime Database e login anônimo) no multiplayer.
+JavaScript (ES modules), Canvas 2D, HTML, CSS e [Vite](https://vite.dev). Fontes Press Start 2P e Pixelify Sans, via Fontsource. Firebase (Realtime Database e login anônimo) no multiplayer. [PeerJS](https://peerjs.com) na voz.

@@ -1,0 +1,124 @@
+.panel {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  background: var(--black);
+  border: 3px solid var(--gold-dark);
+  color: var(--bone);
+}
+
+.panel::backdrop {
+  background: rgb(7 6 11 / 70%);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.panel-header h2 {
+  color: var(--blood-light);
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.voice-grid {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.voice-grid select {
+  width: 100%;
+  padding: 8px;
+  background: var(--night);
+  border: 3px solid var(--purple);
+  border-radius: 0;
+  color: var(--bone);
+  font: inherit;
+}
+
+.voice-grid select:disabled {
+  opacity: 0.45;
+}
+
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.voice-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.voice-row output {
+  min-width: 4ch;
+  text-align: right;
+}
+
+.panel input {
+  accent-color: var(--gold);
+}
+
+.voice-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+}
+
+.voice-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-options input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.voice-options .button-secondary {
+  margin-left: auto;
+  padding: 4px 12px;
+}
+
+#voice-meter {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  appearance: none;
+  background: var(--night);
+  border: 3px solid var(--purple);
+}
+
+#voice-meter::-webkit-progress-bar {
+  background: var(--night);
+}
+
+#voice-meter::-webkit-progress-value {
+  background: linear-gradient(90deg, #6f8a45 60%, var(--gold-light) 80%, #e8423f);
+  background-size: 300px 100%;
+}
+
+.voice-status {
+  margin-top: 18px;
+  color: var(--gold-light);
+  line-height: 1.4;
+}
+
+.voice-problem:not(:empty) {
+  margin-top: 8px;
+  color: #ff9c94;
+  line-height: 1.4;
+}

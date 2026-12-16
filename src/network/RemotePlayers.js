@@ -23,6 +23,7 @@ export class RemotePlayers {
       player.receive(data, now);
     } else {
       player = new RemotePlayer(data, now);
+      player.id = id;
       player.avatar = this.createAvatar(null);
       player.avatarUrl = null;
       this.players.set(id, player);

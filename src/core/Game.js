@@ -10,6 +10,7 @@ import { FadeTransition } from '../render/FadeTransition.js';
 import { Fog } from '../render/Fog.js';
 import { Lighting } from '../render/Lighting.js';
 import { loadNameFont, NameTagRenderer } from '../render/NameTag.js';
+import { drawSpeakingIcon } from '../render/SpeakingIcon.js';
 import { Vignette } from '../render/Vignette.js';
 import { WorldRenderer } from '../render/WorldRenderer.js';
 import { Camera } from '../world/Camera.js';
@@ -163,7 +164,10 @@ export class Game {
     this.lighting.draw(ctx, { lights: this.getLights(), ambience, camera, time });
     this.eyes.draw(ctx, camera);
     this.vignette.draw(ctx);
-    for (const actor of actors) this.nameTags.draw(ctx, camera, actor);
+    for (const actor of actors) {
+      this.nameTags.draw(ctx, camera, actor);
+      if (actor.isSpeaking) drawSpeakingIcon(ctx, camera, actor, time);
+    }
     this.fade.draw(ctx, width, height);
   }
 

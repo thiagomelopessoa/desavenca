@@ -88,6 +88,11 @@ export class Multiplayer {
     if (patch) this.rooms.update(patch);
   }
 
+  // Identidade na rede, ou null enquanto não há conexão.
+  get playerId() {
+    return this.rooms?.playerId ?? null;
+  }
+
   get players() {
     return this.others?.list ?? [];
   }

@@ -43,8 +43,50 @@
     <div id="hud" class="hud" hidden>
       <p id="map-banner" class="map-banner" aria-live="polite"></p>
       <p id="hud-status" class="hud-status" role="status"></p>
-      <button id="hud-editor" class="button-secondary hud-button" type="button">Avatar</button>
+      <div class="hud-buttons">
+        <button id="hud-mic" class="button-secondary" type="button" title="Atalho: M">Ligar microfone</button>
+        <button id="hud-voice" class="button-secondary" type="button">Voz</button>
+        <button id="hud-editor" class="button-secondary" type="button">Avatar</button>
+      </div>
     </div>
+
+    <dialog id="voice-panel" class="panel" aria-labelledby="voice-title">
+      <header class="panel-header">
+        <h2 id="voice-title">Voz</h2>
+        <button id="voice-close" class="button-secondary" type="button">Fechar</button>
+      </header>
+
+      <div class="voice-grid">
+        <label for="voice-microphone">Microfone</label>
+        <select id="voice-microphone"></select>
+        <label for="voice-speaker">Saída de som</label>
+        <select id="voice-speaker"></select>
+        <label for="voice-volume">Volume geral</label>
+        <div class="voice-row">
+          <input id="voice-volume" type="range" min="0" max="100" step="5" />
+          <output id="voice-volume-text" for="voice-volume"></output>
+        </div>
+        <span>Teste</span>
+        <div class="voice-row">
+          <button id="voice-test" class="button-secondary" type="button">Testar microfone</button>
+          <progress id="voice-meter" max="1" value="0" aria-label="Nível do microfone"></progress>
+        </div>
+      </div>
+
+      <fieldset class="voice-options">
+        <label><input id="voice-mute" type="checkbox" /> Mudo</label>
+        <label><input type="radio" name="voice-mode" value="open" /> Voz contínua</label>
+        <label>
+          <input type="radio" name="voice-mode" value="push" /> Aperte para falar
+          <button id="voice-key" class="button-secondary" type="button" aria-label="Trocar a tecla de falar"></button>
+        </label>
+        <label><input id="voice-noise" type="checkbox" /> Supressão de ruído</label>
+        <label><input id="voice-echo" type="checkbox" /> Cancelamento de eco</label>
+      </fieldset>
+
+      <p id="voice-status" class="voice-status" role="status"></p>
+      <p id="voice-problem" class="voice-problem" role="alert"></p>
+    </dialog>
 
     <dialog id="avatar-editor" class="editor" aria-labelledby="editor-title">
       <header class="editor-header">

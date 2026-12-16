@@ -16,6 +16,7 @@ export class RemotePlayer {
     this.direction = direction;
     this.isMoving = isMoving;
     this.walkTime = 0;
+    this.isSpeaking = false; // quem sabe é a classe VoiceChat
     this.snapshots = [{ time: now, x, y, direction, isMoving }];
   }
 
@@ -32,6 +33,12 @@ export class RemotePlayer {
     }
     this.snapshots.push({ time: now, x, y, direction, isMoving });
     if (this.snapshots.length > MAX_SNAPSHOTS) this.snapshots.shift();
+  }
+
+  // Última posição recebida, sem interpolar. Continua em dia mesmo com a aba em
+  // segundo plano, quando update() não é chamado.
+  get latestPosition() {
+    return this.snapshots.at(-1);
   }
 
   update(dt, now) {

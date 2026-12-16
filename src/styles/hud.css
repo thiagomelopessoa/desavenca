@@ -39,11 +39,22 @@
   }
 }
 
-.hud-button {
+.hud-buttons {
   position: absolute;
   top: 20px;
   right: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  max-width: 60vw;
   pointer-events: auto;
+}
+
+/* Vermelho enquanto sua voz está saindo. */
+.hud-buttons .is-live {
+  background: var(--blood);
+  border-color: #e8423f;
 }
 
 /* O losango muda de cor, mas o texto sozinho já diz o estado. */
