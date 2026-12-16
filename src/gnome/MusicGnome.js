@@ -6,6 +6,7 @@ import * as rules from './gnomeState.js';
 import { loadMusicSettings, saveMusicSettings } from './musicSettings.js';
 import { fetchVideoTitle, VideoUnavailableError } from './videoInfo.js';
 import { loadApi, YouTubePlayer } from './YouTubePlayer.js';
+import { looksLikeLink, normalizeQuery, searchVideos } from './videoSearch.js';
 import { getVideoId } from './youtubeLink.js';
 
 const SOLO_ID = 'solo';
@@ -142,7 +143,22 @@ export class MusicGnome {
     return this.change((state) => (rules.canDismiss(state, this.selfId, isHere) ? null : state));
   }
 
-  // Devolve o nome da mensagem de erro, ou null se deu certo.
+  // Link vai direto para a fila. Qualquer outro texto vira pesquisa.
+  // Devolve { problem, results }: o nome da mensagem de erro ou null, e a lista
+  // de vídeos para a pessoa escolher, se pesquisou.
+  async request(text) {
+    if (getVideoId(text)) return { problem: await this.addLink(text), results: null };
+    if (!normalizeQuery(text)) return { problem: 'gnomeEmpty', results: null };
+    if (looksLikeLink(text)) return { problem: 'gnomeBadLink', results: null };
+    try {
+      const results = await searchVideos(text);
+      return { problem: results.length === 0 ? 'gnomeNothingFound' : null, results };
+    } catch (error) {
+      console.warn('Pesquisa:', error.message);
+      return { problem: error.problem ?? 'gnomeNoAnswer', results: null };
+    }
+  }
+
   async addLink(text) {
     const videoId = getVideoId(text);
     if (!videoId) return 'gnomeBadLink';
@@ -158,7 +174,11 @@ export class MusicGnome {
       return error instanceof VideoUnavailableError ? 'gnomeUnavailable' : 'gnomeNoAnswer';
     }
     if (this.player.mapId !== mapId) return 'gnomeGone'; // mudou de mapa enquanto esperava
+    return this.addVideo({ videoId, title });
+  }
 
+  // Devolve o nome da mensagem de erro, ou null se deu certo.
+  async addVideo({ videoId, title }) {
     const now = this.multiplayer.serverTime;
     const item = {
       key: rules.createKey(now), videoId, title, byId: this.selfId, byName: this.player.name,

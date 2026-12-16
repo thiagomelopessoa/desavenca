@@ -136,3 +136,45 @@
 .gnome-queue .button-secondary {
   padding: 2px 10px;
 }
+
+.gnome-results {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gnome-result {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 6px;
+  text-align: left;
+}
+
+.gnome-result img {
+  grid-row: span 2;
+  width: 96px;
+  height: 54px;
+  object-fit: cover;
+}
+
+.gnome-result span {
+  align-self: end;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.gnome-result small {
+  align-self: start;
+  overflow: hidden;
+  color: #a99fc0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -23,7 +23,7 @@ Na tela inicial, clique em **Instalar no computador**. O jogo ganha ícone e jan
 | 3 | Multiplayer com Firebase Realtime Database | Pronta |
 | 4 | Voz por proximidade com WebRTC (PeerJS) | Pronta |
 | 5 | Compartilhamento de tela | Pronta |
-| Extra | Gnomo musical, com vídeos do YouTube por link | Pronto |
+| Extra | Gnomo musical, com vídeos do YouTube por nome ou link | Pronto |
 
 ## Como rodar
 
@@ -149,13 +149,24 @@ Clique em **Mostrar tela** e escolha uma janela, aba ou monitor. Quem está pert
 
 ## Gnomo musical
 
-Clique em **Chamar gnomo**. Ele aparece com uma caixa de som e segue você. Clique nele (ou no botão **Gnomo**) e cole o link de um vídeo do YouTube.
+Clique em **Chamar gnomo**. Ele aparece com uma caixa de som e segue você. Clique nele (ou no botão **Gnomo**) e escreva o nome da música, ou cole o link de um vídeo do YouTube.
 
 - Existe **um gnomo por mapa**, e todos que estão no mapa podem pedir. Os pedidos entram na fila: até 3 por pessoa e 20 no total.
 - O gnomo passa a seguir quem pediu o que está tocando. Só essa pessoa pausa e pula. Se ela sair do mapa, qualquer um pode.
 - A tela fica em cima dele e pode aumentar ou ir para tela cheia. O som diminui com a distância, e longe demais o vídeo desliga.
 - Volume, mudo e tamanho são só seus. O YouTube não permite tocar com o vídeo escondido, então desligar a tela também desliga o som para você.
 - Quando o mapa fica vazio, o gnomo some na próxima visita.
+
+### Ligar a pesquisa por nome
+
+Sem uma chave do YouTube, o gnomo toca só por link. Para pesquisar:
+
+1. No [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com), ative a **YouTube Data API v3**.
+2. Em [Credenciais](https://console.cloud.google.com/apis/credentials), crie uma **chave de API**. Em restrições de aplicativo, escolha **Sites** e informe o endereço do seu jogo e `http://localhost:5173/*`. Em restrições de API, marque só a **YouTube Data API v3**.
+3. Copie `src/config/youtube.config.example.js` para `src/config/youtube.config.js` e cole a chave nele. O git ignora esse arquivo.
+4. Para o site publicado pelo GitHub Pages, crie também o secret `YOUTUBE_API_KEY` só com a chave.
+
+A chave fica visível para quem abre o site, como em qualquer app sem servidor. Quem impede o uso em outros sites são as restrições do passo 2. São 100 pesquisas por dia, somando todos os jogadores. Repetir uma pesquisa no mesmo dia e no mesmo navegador não gasta, e links nunca gastam.
 
 ### Como funciona
 

@@ -42,6 +42,20 @@ jobs:
           fi
           printf '%s\n' "$FIREBASE_CONFIG" > src/config/firebase.config.js
 
+      # Opcional: sem este secret, o gnomo toca por link, mas não pesquisa.
+      - name: Criar a configuração do YouTube
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          if [[ -z "$YOUTUBE_API_KEY" ]]; then
+            echo "::notice::Sem o secret YOUTUBE_API_KEY, a pesquisa fica desligada"
+          elif [[ ! "$YOUTUBE_API_KEY" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::O secret YOUTUBE_API_KEY deve ter só a chave, sem aspas nem espaços"
+            exit 1
+          else
+            printf "export const youtubeApiKey = '%s';\n" "$YOUTUBE_API_KEY" > src/config/youtube.config.js
+          fi
+
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

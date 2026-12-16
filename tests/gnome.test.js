@@ -7,6 +7,9 @@ import {
   isOver, removeFromQueue, setDuration, setPaused, summon, toDatabase,
 } from '../src/gnome/gnomeState.js';
 import { DEFAULT_MUSIC_SETTINGS, sanitizeMusicSettings } from '../src/gnome/musicSettings.js';
+import {
+  addSaved, decodeEntities, findSaved, getProblem, looksLikeLink, normalizeQuery, readResults,
+} from '../src/gnome/videoSearch.js';
 import { getVideoId } from '../src/gnome/youtubeLink.js';
 import { choosePlace } from '../src/ui/GnomeScreen.js';
 
@@ -150,4 +153,46 @@ test('ajustes salvos estranhos voltam ao padrão', () => {
   assert.deepEqual(sanitizeMusicSettings(null), DEFAULT_MUSIC_SETTINGS);
   assert.deepEqual(sanitizeMusicSettings({ volume: 9, isMuted: 'sim' }), DEFAULT_MUSIC_SETTINGS);
   assert.equal(sanitizeMusicSettings({ volume: 0.2 }).volume, 0.2);
+});
+
+test('separa pesquisa de link que não serve', () => {
+  for (const text of ['matue anos luz', 'AC/DC back in black', 'mr. robot', 'feat. alguém']) {
+    assert.equal(looksLikeLink(text), false, text);
+  }
+  for (const text of ['https://exemplo.com/x', 'www.exemplo.com', 'open.spotify.com/track/1']) {
+    assert.equal(looksLikeLink(text), true, text);
+  }
+  assert.equal(normalizeQuery('  Matuê   ANOS luz '), 'matuê anos luz');
+});
+
+test('lê os resultados e descarta o que não é vídeo', () => {
+  const results = readResults({
+    items: [
+      { id: { videoId: ID }, snippet: { title: 'Tom &amp; Jerry &#39;ao vivo&#39; &lt;b&gt;', channelTitle: 'Canal' } },
+      { id: { channelId: 'x' }, snippet: { title: 'canal' } },
+      { id: { videoId: '"><script>' }, snippet: { title: 'ruim' } },
+    ],
+  });
+  assert.deepEqual(results, [{ videoId: ID, title: "Tom & Jerry 'ao vivo' <b>", channel: 'Canal' }]);
+  assert.deepEqual(readResults({}), []);
+  assert.equal(decodeEntities('&amp;lt; &nada; &#999999999;'), '&lt; &nada; &#999999999;');
+});
+
+test('explica por que a pesquisa falhou', () => {
+  const body = (reason) => ({ error: { errors: [{ reason }] } });
+  assert.equal(getProblem(403, body('quotaExceeded')), 'gnomeSearchLimit');
+  assert.equal(getProblem(429, body('rateLimitExceeded')), 'gnomeSearchLimit');
+  assert.equal(getProblem(403, body('forbidden')), 'gnomeSearchRefused');
+  assert.equal(getProblem(400, body('badRequest')), 'gnomeSearchRefused');
+  assert.equal(getProblem(500, null), 'gnomeNoAnswer');
+});
+
+test('lembra pesquisas por um dia, até o limite', () => {
+  let saved = addSaved([], { query: 'a', savedAt: 0, results: ['x'] });
+  assert.deepEqual(findSaved(saved, 'a', GNOME.searchMemoryMs - 1), ['x']);
+  assert.equal(findSaved(saved, 'a', GNOME.searchMemoryMs), null);
+  assert.equal(findSaved(saved, 'b', 0), null);
+  for (let i = 0; i < 50; i++) saved = addSaved(saved, { query: String(i), savedAt: 0, results: [] });
+  assert.equal(saved.length, GNOME.searchMemorySize);
+  assert.equal(addSaved(saved, { query: '49', savedAt: 1, results: [] }).length, saved.length);
 });

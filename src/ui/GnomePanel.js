@@ -15,6 +15,8 @@ export class GnomePanel {
     this.link = find('#gnome-link');
     this.addButton = find('#gnome-add');
     this.problem = find('#gnome-problem');
+    this.results = find('#gnome-results');
+    this.resultList = find('.gnome-results');
     this.now = find('#gnome-now');
     this.pause = find('#gnome-pause');
     this.skip = find('#gnome-skip');
@@ -35,7 +37,10 @@ export class GnomePanel {
       else gnome.summon();
     });
     this.dialog.querySelector('#gnome-close').addEventListener('click', () => this.dialog.close());
-    this.dialog.addEventListener('close', () => this.onClose());
+    this.dialog.addEventListener('close', () => {
+      this.showResults(null);
+      this.onClose();
+    });
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
       this.submit();
@@ -65,10 +70,55 @@ export class GnomePanel {
     if (this.addButton.disabled) return;
     this.showProblem('');
     this.addButton.disabled = true;
-    const problem = await this.gnome.addLink(this.link.value);
+    this.addButton.textContent = 'Buscando';
+    const { problem, results } = await this.gnome.request(this.link.value);
     this.addButton.disabled = false;
+    this.addButton.textContent = 'Pedir';
+    if (!this.dialog.open) return; // fechou enquanto esperava
+    this.showResults(results);
     if (problem) this.showProblem(MESSAGES[problem]);
-    else this.link.value = '';
+    else if (!results) this.link.value = '';
+  }
+
+  async choose(video) {
+    this.showProblem('');
+    this.setResultsDisabled(true); // um clique duplo não pede duas vezes
+    const problem = await this.gnome.addVideo(video);
+    this.setResultsDisabled(false);
+    if (problem) {
+      this.showProblem(MESSAGES[problem]);
+      return;
+    }
+    this.showResults(null);
+    this.link.value = '';
+    this.link.focus();
+  }
+
+  setResultsDisabled(isDisabled) {
+    for (const button of this.resultList.querySelectorAll('button')) button.disabled = isDisabled;
+  }
+
+  showResults(results) {
+    this.results.hidden = !results?.length;
+    this.resultList.replaceChildren(...(results ?? []).map((video) => this.createResult(video)));
+  }
+
+  createResult(video) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button-secondary gnome-result';
+    const cover = document.createElement('img');
+    cover.src = `https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`;
+    cover.alt = '';
+    const title = document.createElement('span');
+    title.textContent = video.title; // nunca interpreta HTML
+    const channel = document.createElement('small');
+    channel.textContent = video.channel;
+    button.append(cover, title, channel);
+    button.addEventListener('click', () => this.choose(video));
+    const row = document.createElement('li');
+    row.append(button);
+    return row;
   }
 
   refresh() {

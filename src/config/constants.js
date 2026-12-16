@@ -73,12 +73,17 @@ export const GNOME = {
   restIntervalMs: 2000,
   emptyRoomMs: 3000,
   requestTimeoutMs: 8000,
+  searchResults: 5,
+  maxQueryLength: 100,
+  searchMemoryMs: 24 * 60 * 60 * 1000, // repetir uma pesquisa no mesmo dia não gasta
+  searchMemorySize: 30,
 };
 
 // --- localStorage ---
 export const STORAGE_KEYS = {
   voice: 'desavenca:voice',
   music: 'desavenca:music',
+  searches: 'desavenca:searches',
   playerName: 'desavenca:playerName',
   avatar: 'desavenca:avatar',
 };

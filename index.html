@@ -100,13 +100,18 @@
       </header>
 
       <form id="gnome-form" novalidate>
-        <label for="gnome-link">Link do YouTube</label>
+        <label for="gnome-link">Nome da música ou link do YouTube</label>
         <div class="gnome-link-row">
-          <input id="gnome-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="gnome-problem" autofocus />
+          <input id="gnome-link" type="text" autocomplete="off" spellcheck="false" aria-describedby="gnome-problem" autofocus />
           <button id="gnome-add" class="button-primary" type="submit">Pedir</button>
         </div>
         <p id="gnome-problem" class="voice-problem" role="alert"></p>
       </form>
+
+      <section id="gnome-results" aria-label="Resultados do YouTube" hidden>
+        <h3>Resultados do YouTube</h3>
+        <ul class="gnome-results"></ul>
+      </section>
 
       <p id="gnome-now" class="gnome-now" role="status"></p>
       <div class="gnome-buttons">
