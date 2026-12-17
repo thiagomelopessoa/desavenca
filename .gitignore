@@ -8,6 +8,7 @@ dist/
 !.env.example
 src/config/firebase.config.js
 src/config/youtube.config.js
+src/config/turn.config.js
 
 # Sistema e editor
 .DS_Store

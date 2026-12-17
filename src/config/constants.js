@@ -40,7 +40,8 @@ export const VOICE = {
   maxPeers: 5, // com você, seis pessoas conversando
   updateIntervalMs: 100,
   newcomerDelayMs: 2000, // tempo para quem chegou ligar a própria voz
-  callTimeoutMs: 6000,
+  callTimeoutMs: 6000, // para a outra pessoa atender
+  linkTimeoutMs: 15000, // para as duas redes acharem um caminho
   retryMs: 1500,
 };
 

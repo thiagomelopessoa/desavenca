@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VOICE } from '../src/config/constants.js';
 import { SpeakingDetector, toMeter } from '../src/voice/audioLevel.js';
+import { toIceServers } from '../src/voice/iceServers.js';
 import { choosePeers, getProximityVolume } from '../src/voice/proximity.js';
 import {
   createConstraints, DEFAULT_VOICE_SETTINGS, getKeyName, isAllowedPushKey, sanitizeVoiceSettings,
@@ -75,4 +76,13 @@ test('a tecla de falar não pode roubar as de andar', () => {
   assert.equal(isAllowedPushKey('KeyV'), true);
   assert.equal(getKeyName('KeyV'), 'V');
   assert.equal(getKeyName('Space'), 'Espaço');
+});
+
+test('a lista de servidores aceita o TURN preenchido e ignora o modelo', () => {
+  const turn = { urls: 'turn:exemplo.com:80', username: 'a', credential: 'b' };
+  assert.deepEqual(toIceServers([turn]).slice(1), [turn]);
+  assert.equal(toIceServers([{ urls: ['turn:x:80', 'turns:x:443'], username: 'a', credential: 'b' }]).length, 2);
+  for (const bad of [undefined, 'texto', [null], [{}], [{ urls: 'http://x' }], [{ ...turn, credential: 'COLE_AQUI' }]]) {
+    assert.equal(toIceServers(bad).length, 1);
+  }
 });

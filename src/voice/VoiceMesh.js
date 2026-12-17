@@ -10,18 +10,21 @@ const RECONNECT_MS = 4000;
 // vai direto entre os dois (P2P), criptografado, sem passar por servidor.
 // "Malha" quer dizer que cada pessoa tem uma ligação com cada uma das outras.
 export class VoiceMesh {
-  // handlers: shouldAccept(id), onStream(id, stream), onEnd(id), onStatus(isOnline),
-  //           onScreenCall(id, chamada)
-  constructor({ playerId, outgoingStream, handlers }) {
+  // handlers: shouldAccept(id), onStream(id, stream), onConnected(id), onBlocked(id),
+  //           onEnd(id), onStatus(isOnline), onScreenCall(id, chamada)
+  constructor({ playerId, outgoingStream, iceServers, handlers }) {
     this.playerId = playerId;
     this.outgoingStream = outgoingStream;
+    this.iceServers = iceServers;
     this.handlers = handlers;
     this.calls = new Map(); // id do jogador → chamada
     this.connect();
   }
 
   connect() {
-    this.peer = new Peer(ID_PREFIX + this.playerId);
+    this.peer = new Peer(ID_PREFIX + this.playerId, {
+      config: { iceServers: this.iceServers },
+    });
     this.peer.on('open', () => this.handlers.onStatus(true));
     this.peer.on('call', (call) => this.receive(call));
     this.peer.on('disconnected', () => this.scheduleReconnect());
@@ -82,24 +85,45 @@ export class VoiceMesh {
   track(id, call) {
     this.calls.set(id, call);
     let hasStream = false;
+    let isConnected = false;
 
     // Os eventos podem vir de uma chamada antiga, já substituída.
     const isCurrent = () => this.calls.get(id) === call;
     const end = () => {
       clearTimeout(timeout);
+      clearTimeout(linkTimeout);
       if (isCurrent()) this.hangUp(id);
     };
     const timeout = setTimeout(() => {
       if (!hasStream) end();
     }, VOICE.callTimeoutMs);
+    const reportBlocked = () => {
+      if (hasStream && !isConnected && isCurrent()) this.handlers.onBlocked(id);
+    };
+    // Sem caminho possível, o navegador pode ficar tentando para sempre.
+    const linkTimeout = setTimeout(() => {
+      if (isConnected) return;
+      reportBlocked();
+      end();
+    }, VOICE.linkTimeoutMs);
 
     call.on('stream', (stream) => {
       if (hasStream || !isCurrent()) return; // o evento pode repetir
       hasStream = true;
       this.handlers.onStream(id, stream);
     });
+    // O stream chega já no aperto de mãos, antes de qualquer som. Só este estado
+    // garante que existe um caminho entre as duas redes.
+    call.on('iceStateChanged', (state) => {
+      if (isConnected || !isCurrent() || !['connected', 'completed'].includes(state)) return;
+      isConnected = true;
+      this.handlers.onConnected(id);
+    });
     call.on('close', end);
-    call.on('error', end);
+    call.on('error', (error) => {
+      if (error.type === 'negotiation-failed') reportBlocked();
+      end();
+    });
   }
 
   hangUp(id) {

@@ -137,12 +137,17 @@ export class VoicePanel {
   }
 
   getStatusText() {
-    const { multiplayer, isOnline, isTesting, voices } = this.voice;
+    const { multiplayer, isOnline, isTesting } = this.voice;
     if (isTesting) return 'Fale: você deve se ouvir. Use fones para não dar eco.';
     if (!multiplayer.playerId) return 'A voz precisa do multiplayer conectado. O teste funciona mesmo assim.';
     if (!isOnline) return 'Procurando as vozes...';
-    if (voices.size === 0) return 'Ninguém perto o bastante para conversar.';
-    return voices.size === 1 ? 'Ligado a 1 pessoa por perto.' : `Ligado a ${voices.size} pessoas por perto.`;
+    const { connected, connecting, blocked } = this.voice.getLinks();
+    const lines = [
+      connected.length && `Ligado a: ${connected.join(', ')}.`,
+      connecting.length && `Conectando com: ${connecting.join(', ')}...`,
+      blocked.length && `A rede bloqueou a voz com: ${blocked.join(', ')}.`,
+    ].filter(Boolean);
+    return lines.join(' ') || 'Ninguém perto o bastante para conversar.';
   }
 
   refresh() {

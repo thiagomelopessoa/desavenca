@@ -1,5 +1,6 @@
 import { VOICE } from '../config/constants.js';
 import { SpeakingDetector } from './audioLevel.js';
+import { loadIceServers } from './iceServers.js';
 import { Microphone } from './Microphone.js';
 import { choosePeers, getProximityVolume } from './proximity.js';
 import { RemoteVoice } from './RemoteVoice.js';
@@ -26,6 +27,8 @@ export class VoiceChat {
     this.isMeshLoading = false;
     this.voices = new Map(); // id → RemoteVoice
     this.retryAt = new Map(); // id → quando tentar ligar de novo
+    this.connected = new Set(); // ids com som passando de verdade
+    this.blocked = new Set(); // ids que a rede não deixou conectar
     this.selfDetector = new SpeakingDetector();
     this.monitor = null; // sua própria voz, só durante o teste
     this.monitorStream = null;
@@ -127,13 +130,16 @@ export class VoiceChat {
     if (this.mesh || this.isMeshLoading || !playerId) return;
     this.isMeshLoading = true;
     try {
-      const { VoiceMesh } = await import('./VoiceMesh.js');
+      const [{ VoiceMesh }, iceServers] = await Promise.all([import('./VoiceMesh.js'), loadIceServers()]);
       this.mesh = new VoiceMesh({
         playerId,
         outgoingStream: this.microphone.outgoingStream,
+        iceServers,
         handlers: {
           shouldAccept: (id) => this.shouldAccept(id),
           onStream: (id, stream) => this.addVoice(id, stream),
+          onConnected: (id) => this.setConnected(id),
+          onBlocked: (id) => this.setBlocked(id),
           onEnd: (id) => this.removeVoice(id),
           onScreenCall: (id, call) => this.onScreenCall(id, call),
           onStatus: (isOnline) => {
@@ -161,10 +167,41 @@ export class VoiceChat {
     this.callbacks.onChange();
   }
 
+  setConnected(id) {
+    this.connected.add(id);
+    this.blocked.delete(id);
+    this.callbacks.onChange();
+  }
+
+  // Continuamos tentando, mas a pessoa precisa saber por que não ouve alguém.
+  setBlocked(id) {
+    if (this.blocked.has(id)) return;
+    this.blocked.add(id);
+    this.callbacks.onProblem(`A rede não deixou a voz passar entre você e ${this.getName(id)}.`);
+    this.callbacks.onChange();
+  }
+
+  getName(id) {
+    return this.multiplayer.players.find((player) => player.id === id)?.name ?? 'alguém';
+  }
+
+  // Nomes de quem está por perto, separados por situação, para o painel.
+  getLinks() {
+    const ids = [...(this.mesh?.calls.keys() ?? [])];
+    const toNames = (list) => list.map((id) => this.getName(id));
+    return {
+      connected: toNames([...this.connected]),
+      connecting: toNames(ids.filter((id) => !this.connected.has(id) && !this.blocked.has(id))),
+      blocked: toNames([...this.blocked]),
+    };
+  }
+
   removeVoice(id) {
+    this.connected.delete(id);
     this.retryAt.set(id, performance.now() + VOICE.retryMs);
     this.voices.get(id)?.stop();
-    if (this.voices.delete(id)) this.callbacks.onChange();
+    this.voices.delete(id);
+    this.callbacks.onChange();
   }
 
   getDistances() {
@@ -197,6 +234,9 @@ export class VoiceChat {
   updateCalls(distances, now) {
     for (const id of this.retryAt.keys()) {
       if (!distances.has(id)) this.retryAt.delete(id);
+    }
+    for (const id of this.blocked) {
+      if (!(distances.get(id) <= VOICE.disconnectDistance)) this.blocked.delete(id); // saiu de perto
     }
     for (const id of distances.keys()) {
       if (!this.retryAt.has(id)) this.retryAt.set(id, now + VOICE.newcomerDelayMs);

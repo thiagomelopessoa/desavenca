@@ -136,7 +136,17 @@ A voz usa o multiplayer para saber quem está perto, então precisa do Firebase 
 ### Limites
 
 - Em P2P, cada participante pode descobrir o endereço IP do outro. É assim com qualquer chamada direta.
-- Algumas redes (empresas, 4G) bloqueiam a ligação direta, e o áudio precisa passar por um servidor TURN. Os gratuitos do PeerJS não têm garantia. Para uso sério, contrate um e informe em `src/voice/VoiceMesh.js`.
+- Algumas redes (empresas, 4G) bloqueiam a ligação direta, e o áudio precisa passar por um servidor TURN. Sem um configurado, essas duas pessoas não se ouvem, e o painel **Voz** avisa quem a rede bloqueou.
+
+### Configurar o servidor TURN
+
+O PeerJS vinha com servidores TURN próprios, mas eles saíram do ar. Qualquer serviço com usuário e senha fixos serve. Exemplo com a [Metered](https://www.metered.ca/tools/openrelay/), que anuncia 20 GB grátis por mês:
+
+1. Crie a conta e, em **TURN Server**, crie uma credencial.
+2. Copie `src/config/turn.config.example.js` para `src/config/turn.config.js` e troque a lista pela que o painel mostra em **Show ICE Servers Array**.
+3. Para o site publicado, crie o secret `TURN_CONFIG` com o conteúdo inteiro desse arquivo.
+
+Esses dados chegam ao navegador de quem joga, então alguém pode copiá-los e gastar sua cota. Se acontecer, apague a credencial no painel e crie outra.
 
 ## Compartilhar a tela
 

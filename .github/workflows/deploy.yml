@@ -56,6 +56,20 @@ jobs:
             printf "export const youtubeApiKey = '%s';\n" "$YOUTUBE_API_KEY" > src/config/youtube.config.js
           fi
 
+      # Opcional: sem este secret, a voz não conecta em redes que bloqueiam a ligação direta.
+      - name: Criar a configuração do TURN
+        env:
+          TURN_CONFIG: ${{ secrets.TURN_CONFIG }}
+        run: |
+          if [[ -z "$TURN_CONFIG" ]]; then
+            echo "::notice::Sem o secret TURN_CONFIG, algumas redes ficam sem voz"
+          elif [[ "$TURN_CONFIG" != *"export const turnServers"* ]]; then
+            echo "::error::O secret TURN_CONFIG deve ter o conteúdo inteiro do turn.config.js"
+            exit 1
+          else
+            printf '%s\n' "$TURN_CONFIG" > src/config/turn.config.js
+          fi
+
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

@@ -14,7 +14,22 @@ export class RemoteVoice {
     this.audio.srcObject = stream;
     this.audio.volume = 0; // o primeiro ajuste de distância define o certo
     this.setSpeaker(speakerId);
-    this.audio.play().catch((error) => console.warn('Voz bloqueada pelo navegador:', error));
+    this.play();
+  }
+
+  // Alguns navegadores só soltam o som depois de um clique ou tecla.
+  play() {
+    this.audio.play().catch((error) => {
+      if (!this.audio.srcObject) return; // a ligação acabou antes de tocar
+      console.warn('Voz bloqueada pelo navegador:', error);
+      const retry = () => {
+        window.removeEventListener('pointerdown', retry);
+        window.removeEventListener('keydown', retry);
+        if (this.audio.srcObject) this.play();
+      };
+      window.addEventListener('pointerdown', retry);
+      window.addEventListener('keydown', retry);
+    });
   }
 
   setVolume(volume) {
