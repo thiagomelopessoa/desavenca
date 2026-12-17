@@ -140,13 +140,13 @@ A voz usa o multiplayer para saber quem está perto, então precisa do Firebase 
 
 ### Configurar o servidor TURN
 
-O PeerJS vinha com servidores TURN próprios, mas eles saíram do ar. Qualquer serviço com usuário e senha fixos serve. Exemplo com a [Metered](https://www.metered.ca/tools/openrelay/), que anuncia 20 GB grátis por mês:
+O PeerJS vinha com servidores TURN próprios, mas eles saíram do ar. Qualquer serviço com usuário e senha fixos serve. Exemplo com a [ExpressTURN](https://www.expressturn.com), que anuncia 1000 GB grátis por mês:
 
-1. Crie a conta e, em **TURN Server**, crie uma credencial.
-2. Copie `src/config/turn.config.example.js` para `src/config/turn.config.js` e troque a lista pela que o painel mostra em **Show ICE Servers Array**.
+1. Crie a conta e abra o **Dashboard**, que mostra **Username** e **Password**.
+2. Copie `src/config/turn.config.example.js` para `src/config/turn.config.js` e preencha os dois campos.
 3. Para o site publicado, crie o secret `TURN_CONFIG` com o conteúdo inteiro desse arquivo.
 
-Esses dados chegam ao navegador de quem joga, então alguém pode copiá-los e gastar sua cota. Se acontecer, apague a credencial no painel e crie outra.
+Esses dados chegam ao navegador de quem joga, então alguém pode copiá-los e gastar sua cota. Se acontecer, gere outros em **Refresh Credentials**.
 
 ## Compartilhar a tela
 
