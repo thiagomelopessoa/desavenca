@@ -24,13 +24,16 @@ export class MusicGnome {
     this.multiplayer = multiplayer;
     this.callbacks = callbacks;
     this.settings = loadMusicSettings();
-    this.isScreenOn = true;
+    this.silencedKey = null; // a música que você silenciou
     this.state = null; // ver gnomeState.js
     this.actor = null; // o gnomo desenhado no mapa
     this.player = null; // o jogador local
     this.screen = null;
     this.video = null;
     this.playingKey = null; // o que o nosso player carregou
+    this.isSuspended = false; // nosso player parado enquanto a música segue para os outros
+    this.isNear = false;
+    this.lead = GNOME.startLeadSeconds; // quanto o vídeo atrasa ao saltar, neste computador
     this.wasPaused = false;
     this.failedKey = null; // o que não toca aqui
     this.retries = { key: null, count: 0 };
@@ -90,8 +93,10 @@ export class MusicGnome {
     this.isFirstState = false;
     this.state = rules.fromDatabase(data);
     this.rememberPlayed(this.state?.current);
-    if (!this.state) this.actor = null;
-    else if (!this.actor) {
+    if (!this.state) {
+      this.actor = null;
+      this.removeScreen();
+    } else if (!this.actor) {
       this.actor = new Gnome(this.state);
       this.actor.avatar = new GnomeSprite();
       loadApi().catch(() => {}); // adianta; se falhar, tenta de novo ao tocar
@@ -289,13 +294,22 @@ export class MusicGnome {
     this.callbacks.onChange();
   }
 
-  // O YouTube não permite tocar com o vídeo escondido. Sem tela, sem som.
-  setScreenOn(isOn) {
-    this.isScreenOn = isOn;
-    this.failedKey = null; // ligar de novo também serve para tentar outra vez
-    this.retries = { key: null, count: 0 };
+  // Silenciar vale só para você e só para a música atual: a próxima começa para
+  // todos. O YouTube não permite tocar com o vídeo escondido, então o seu player
+  // para, e na volta salta para o ponto em que os outros estão.
+  setSilenced(isSilenced) {
+    this.silencedKey = isSilenced ? this.state?.current?.key ?? null : null;
+    if (!isSilenced) {
+      this.failedKey = null; // ouvir de novo também serve para tentar outra vez
+      this.retries = { key: null, count: 0 };
+    }
     this.sync();
     this.callbacks.onChange();
+  }
+
+  get isListening() {
+    const key = this.state?.current?.key;
+    return key !== undefined && key !== this.silencedKey && key !== this.failedKey;
   }
 
   // --- A cada quadro ---
@@ -341,53 +355,83 @@ export class MusicGnome {
   sync() {
     if (!this.player) return;
     const current = this.state?.current ?? null;
-    if (this.shouldWatch(current)) {
-      this.openScreen();
+    this.isNear = current !== null && this.checkNear();
+    if (this.isNear && current.key !== this.failedKey) {
+      this.createScreen();
       this.screen.setTitle(current);
-      this.updateVolume();
-      if (this.video.isReady) this.syncVideo(current);
+      this.screen.show({ isSilenced: !this.isListening });
+      if (!this.isListening) this.suspendVideo();
+      else if (this.video.isReady) {
+        this.updateVolume();
+        this.syncVideo(current);
+      }
     } else {
-      this.closeScreen();
+      this.screen?.hide();
+      this.suspendVideo();
     }
     if (current && rules.isOver(current, this.multiplayer.serverTime)) this.announceEnd(current.key);
     this.syncOffer();
   }
 
-  shouldWatch(current) {
-    if (!current || !this.isScreenOn || current.key === this.failedKey) return false;
+  checkNear() {
     if (this.screen?.isFullscreen) return true; // não corta o filme de quem está em tela cheia
-    return this.distance <= (this.screen ? GNOME.stopDistance : GNOME.startDistance);
+    return this.distance <= (this.isNear ? GNOME.stopDistance : GNOME.startDistance);
   }
 
-  openScreen() {
+  // A janela e o player ficam vivos enquanto houver gnomo. Recriar a cada música
+  // demora, e alguns navegadores exigiriam um clique novo a cada vez.
+  createScreen() {
     if (this.screen) return;
     this.screen = this.callbacks.createScreen();
     this.screen.setLarge(this.settings.isLarge);
     this.video = new YouTubePlayer(this.screen.videoBox, {
       onState: (state) => this.handleVideoState(state),
       onError: (code) => this.handleVideoError(code),
-      onBlocked: () => this.screen?.setHint('Clique no vídeo para ouvir'),
+      onBlocked: () => this.playOnGesture(),
       onLoadFailed: (error) => {
         console.warn(error);
+        this.failedKey = this.state?.current?.key ?? null;
+        this.removeScreen();
         this.callbacks.onProblem('gnomeNoAnswer');
-        this.setScreenOn(false);
+        this.callbacks.onChange();
       },
     });
   }
 
-  closeScreen() {
+  removeScreen() {
     if (!this.screen) return;
     this.video.remove();
     this.screen.remove();
     this.video = null;
     this.screen = null;
     this.playingKey = null;
+    this.isSuspended = false;
+  }
+
+  // Repetido a cada sync: um vídeo que ainda carregava pode começar depois.
+  suspendVideo() {
+    if (!this.video?.isReady) return;
+    this.isSuspended = true;
+    this.video.setVolume(0);
+    if (['playing', 'buffering'].includes(this.video.state)) this.video.pause();
+  }
+
+  // O navegador quer um clique antes de soltar o som: serve em qualquer lugar.
+  playOnGesture() {
+    this.screen?.setHint('Clique em qualquer lugar para ouvir');
+    const play = () => {
+      window.removeEventListener('pointerdown', play);
+      window.removeEventListener('keydown', play);
+      const current = this.getLoadedItem();
+      if (current?.pausedAt === null && this.isListening) this.video?.play();
+    };
+    window.addEventListener('pointerdown', play);
+    window.addEventListener('keydown', play);
   }
 
   updateVolume() {
     if (!this.video) return;
-    const { volume, isMuted } = this.settings;
-    this.video.setVolume(isMuted ? 0 : volume * getProximityVolume(this.distance));
+    this.video.setVolume(this.settings.volume * getProximityVolume(this.distance));
   }
 
   syncVideo(current) {
@@ -398,8 +442,19 @@ export class MusicGnome {
     if (this.playingKey !== current.key) {
       this.playingKey = current.key;
       this.wasPaused = isPaused;
+      this.isSuspended = false;
       this.lastSyncAt = performance.now();
-      video.load(current.videoId, position);
+      video.load(current.videoId, position > 0 ? position + this.lead : 0);
+      return;
+    }
+
+    // Voltou a ouvir: vai direto para o ponto em que os outros estão.
+    if (this.isSuspended) {
+      this.isSuspended = false;
+      this.wasPaused = isPaused;
+      this.lastSyncAt = performance.now();
+      video.seek(isPaused ? position : position + this.lead);
+      if (!isPaused) video.play();
       return;
     }
 
@@ -414,15 +469,20 @@ export class MusicGnome {
     // Só corrige o que está tocando, para não brigar com anúncio ou carregamento.
     if (video.state !== 'playing') return;
     if (current.duration === null && video.duration > 0) this.saveDuration(current.key, video.duration);
-    if (Math.abs(video.time - position) > GNOME.maxDriftSeconds) this.seek(position);
+    const drift = position - video.time;
+    if (Math.abs(drift) > GNOME.maxDriftSeconds) this.correct(position, drift);
   }
 
   // Com intervalo mínimo: numa internet lenta, corrigir sem parar travaria tudo.
-  seek(position) {
+  correct(position, drift) {
     const now = performance.now();
     if (now - this.lastSyncAt < GNOME.resyncIntervalMs) return;
     this.lastSyncAt = now;
-    this.video.seek(position);
+    // Sobrou um atraso pequeno depois do último salto? O próximo já desconta.
+    if (Math.abs(drift) < GNOME.maxLeadSeconds) {
+      this.lead = Math.min(Math.max(this.lead + drift, 0), GNOME.maxLeadSeconds);
+    }
+    this.video.seek(position + this.lead);
   }
 
   saveDuration(key, duration) {

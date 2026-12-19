@@ -2,7 +2,7 @@ import { STORAGE_KEYS } from '../config/constants.js';
 import { readStorage, writeStorage } from '../core/storage.js';
 
 // São só seus. isSuggesting liga o "próxima música?" quando seus pedidos acabam.
-export const DEFAULT_MUSIC_SETTINGS = { volume: 0.5, isMuted: false, isLarge: false, isSuggesting: true };
+export const DEFAULT_MUSIC_SETTINGS = { volume: 0.5, isLarge: false, isSuggesting: true };
 
 export function sanitizeMusicSettings(saved) {
   const settings = { ...DEFAULT_MUSIC_SETTINGS };

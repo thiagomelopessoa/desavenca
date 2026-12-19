@@ -24,8 +24,8 @@ export function choosePlace({ head, feet }, size, page) {
 // Janela do vídeo, presa em cima do gnomo. Os botões ficam ao lado do vídeo,
 // nunca na frente dele.
 export class GnomeScreen {
-  // handlers: onToggleSize(), onTurnOff()
-  constructor({ onToggleSize, onTurnOff }) {
+  // handlers: onToggleSize(), onToggleSilence()
+  constructor({ onToggleSize, onToggleSilence }) {
     const template = document.querySelector('#gnome-screen');
     this.element = template.content.firstElementChild.cloneNode(true);
     const find = (selector) => this.element.querySelector(selector);
@@ -34,7 +34,8 @@ export class GnomeScreen {
     this.hint = find('.gnome-hint');
     this.sizeButton = find('.gnome-size');
     this.sizeButton.addEventListener('click', onToggleSize);
-    find('.gnome-off').addEventListener('click', onTurnOff);
+    this.silenceButton = find('.gnome-silence');
+    this.silenceButton.addEventListener('click', onToggleSilence);
     const fullscreenButton = find('.gnome-fullscreen');
     fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
     this.element.addEventListener('fullscreenchange', () => {
@@ -58,6 +59,23 @@ export class GnomeScreen {
     return document.fullscreenElement === this.element;
   }
 
+  // Silenciada, sobra só uma barra com o nome da música e o botão de voltar.
+  show({ isSilenced }) {
+    if (isSilenced) this.exitFullscreen();
+    this.element.hidden = false;
+    this.element.classList.toggle('is-silenced', isSilenced);
+    this.silenceButton.textContent = isSilenced ? 'Ouvir' : 'Silenciar';
+  }
+
+  hide() {
+    this.exitFullscreen();
+    this.element.hidden = true;
+  }
+
+  exitFullscreen() {
+    if (this.isFullscreen) document.exitFullscreen().catch(() => {});
+  }
+
   setTitle({ title, byName }) {
     const text = `${title} (${byName})`;
     if (this.title.textContent !== text) this.title.textContent = text;
@@ -73,7 +91,7 @@ export class GnomeScreen {
   }
 
   place(anchor) {
-    if (this.isFullscreen) return;
+    if (this.isFullscreen || this.element.hidden) return;
     const size = { width: this.element.offsetWidth, height: this.element.offsetHeight };
     const page = { width: window.innerWidth, height: window.innerHeight };
     const { left, top } = choosePlace(anchor, size, page);
@@ -91,7 +109,7 @@ export class GnomeScreen {
 
   remove() {
     window.removeEventListener('blur', this.onWindowBlur);
-    if (this.isFullscreen) document.exitFullscreen().catch(() => {});
+    this.exitFullscreen();
     this.element.remove();
   }
 }

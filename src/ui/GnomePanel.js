@@ -20,10 +20,9 @@ export class GnomePanel {
     this.now = find('#gnome-now');
     this.pause = find('#gnome-pause');
     this.skip = find('#gnome-skip');
-    this.screenButton = find('#gnome-screen-toggle');
+    this.silenceButton = find('#gnome-silence');
     this.volume = find('#gnome-volume');
     this.volumeText = find('#gnome-volume-text');
-    this.mute = find('#gnome-mute');
     this.suggesting = find('#gnome-suggesting');
     this.queue = find('#gnome-queue');
     this.dismiss = find('#gnome-dismiss');
@@ -48,10 +47,9 @@ export class GnomePanel {
     });
     this.pause.addEventListener('click', () => gnome.setPaused(gnome.state.current.pausedAt === null));
     this.skip.addEventListener('click', () => gnome.skip());
-    this.screenButton.addEventListener('click', () => gnome.setScreenOn(!gnome.isScreenOn));
+    this.silenceButton.addEventListener('click', () => gnome.setSilenced(gnome.isListening));
     this.volume.addEventListener('input', () =>
-      gnome.changeSettings({ volume: Number(this.volume.value) / 100, isMuted: false }));
-    this.mute.addEventListener('input', () => gnome.changeSettings({ isMuted: this.mute.checked }));
+      gnome.changeSettings({ volume: Number(this.volume.value) / 100 }));
     this.suggesting.addEventListener('input', () =>
       gnome.changeSettings({ isSuggesting: this.suggesting.checked }));
     this.dismiss.addEventListener('click', () => gnome.dismiss());
@@ -149,10 +147,10 @@ export class GnomePanel {
       button.disabled = !gnome.canControl;
       button.title = reason;
     }
-    this.screenButton.textContent = gnome.isScreenOn ? 'Desligar tela' : 'Ligar tela';
+    this.silenceButton.textContent = current && !gnome.isListening ? 'Ouvir' : 'Silenciar';
+    this.silenceButton.disabled = !current;
     this.volume.value = Math.round(settings.volume * 100);
-    this.volumeText.textContent = settings.isMuted ? 'mudo' : `${this.volume.value}%`;
-    this.mute.checked = settings.isMuted;
+    this.volumeText.textContent = `${this.volume.value}%`;
     this.suggesting.checked = settings.isSuggesting;
     this.dismiss.disabled = !gnome.canDismiss;
     this.queue.replaceChildren(...this.createRows(queue));

@@ -69,7 +69,9 @@ export const GNOME = {
   maxPerPlayer: 3,
   maxTitleLength: 100,
   updateIntervalMs: 250,
-  maxDriftSeconds: 2, // diferença tolerada entre o seu vídeo e o dos outros
+  maxDriftSeconds: 1, // diferença tolerada entre o seu vídeo e o dos outros
+  startLeadSeconds: 0.5,
+  maxLeadSeconds: 3,
   resyncIntervalMs: 5000,
   restIntervalMs: 2000,
   emptyRoomMs: 3000,

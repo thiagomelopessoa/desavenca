@@ -152,7 +152,7 @@ test('a tela cabe na página e não tapa o gnomo', () => {
 
 test('ajustes salvos estranhos voltam ao padrão', () => {
   assert.deepEqual(sanitizeMusicSettings(null), DEFAULT_MUSIC_SETTINGS);
-  assert.deepEqual(sanitizeMusicSettings({ volume: 9, isMuted: 'sim' }), DEFAULT_MUSIC_SETTINGS);
+  assert.deepEqual(sanitizeMusicSettings({ volume: 9, isLarge: 'sim', isMuted: true }), DEFAULT_MUSIC_SETTINGS);
   assert.equal(sanitizeMusicSettings({ volume: 0.2 }).volume, 0.2);
 });
 

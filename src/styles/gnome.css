@@ -15,6 +15,18 @@
   width: clamp(362px, calc((100dvh - 190px) * 16 / 9), min(760px, calc(50vw - 100px)));
 }
 
+.gnome-screen[hidden],
+.gnome-screen.is-silenced .gnome-video,
+.gnome-screen.is-silenced .gnome-hint,
+.gnome-screen.is-silenced .gnome-size,
+.gnome-screen.is-silenced .gnome-fullscreen {
+  display: none;
+}
+
+.gnome-screen.is-silenced {
+  width: 240px;
+}
+
 .gnome-video {
   aspect-ratio: 16 / 9;
   min-height: 200px;

@@ -164,7 +164,7 @@ Clique em **Chamar gnomo**. Ele aparece com uma caixa de som e segue você. Cliq
 - Existe **um gnomo por mapa**, e todos que estão no mapa podem pedir. Os pedidos entram na fila: até 3 por pessoa e 20 no total.
 - O gnomo passa a seguir quem pediu o que está tocando. Só essa pessoa pausa e pula. Se ela sair do mapa, qualquer um pode.
 - A tela fica em cima dele e pode aumentar ou ir para tela cheia. O som diminui com a distância, e longe demais o vídeo desliga.
-- Volume, mudo e tamanho são só seus. O YouTube não permite tocar com o vídeo escondido, então desligar a tela também desliga o som para você.
+- Volume, tamanho e **Silenciar** são só seus. Silenciar esconde a tela e o som para você, e a música segue para os outros. Em **Ouvir**, você volta no ponto em que eles estão. Vale só para a música atual: a próxima começa para todos.
 - Quando a fila acaba, ele pergunta **"Próxima música?"** com uma sugestão do mesmo artista. Só quem ele segue responde, em até 15 segundos. Dá para desligar no painel.
 - Quando o mapa fica vazio, o gnomo some na próxima visita.
 

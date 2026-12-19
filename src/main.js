@@ -68,7 +68,7 @@ const gnome = new MusicGnome({
     offerView: new GnomeOffer({ onAnswer: (isAccepted) => gnome.answerOffer(isAccepted) }),
     createScreen: () => new GnomeScreen({
       onToggleSize: () => gnome.changeSettings({ isLarge: !gnome.settings.isLarge }),
-      onTurnOff: () => gnome.setScreenOn(false),
+      onToggleSilence: () => gnome.setSilenced(gnome.isListening),
     }),
   },
 });
