@@ -12,9 +12,9 @@ const RECONNECT_MS = 4000;
 export class VoiceMesh {
   // handlers: shouldAccept(id), onStream(id, stream), onConnected(id), onBlocked(id),
   //           onEnd(id), onStatus(isOnline), onScreenCall(id, chamada)
-  constructor({ playerId, outgoingStream, iceServers, handlers }) {
+  constructor({ playerId, outgoingTrack, iceServers, handlers }) {
     this.playerId = playerId;
-    this.outgoingStream = outgoingStream;
+    this.outgoingTrack = outgoingTrack;
     this.iceServers = iceServers;
     this.handlers = handlers;
     this.calls = new Map(); // id do jogador → chamada
@@ -51,13 +51,22 @@ export class VoiceMesh {
     }, RECONNECT_MS);
   }
 
+  // Troca o som enviado sem refazer as chamadas.
+  setOutgoingTrack(track) {
+    this.outgoingTrack = track;
+    for (const call of this.calls.values()) {
+      const sender = call.peerConnection?.getSenders().find((item) => item.track?.kind === 'audio');
+      sender?.replaceTrack(track).catch((error) => console.warn('Voz:', error));
+    }
+  }
+
   has(id) {
     return this.calls.has(id);
   }
 
   call(id) {
     if (!this.peer.open) return;
-    const call = this.peer.call(ID_PREFIX + id, this.outgoingStream);
+    const call = this.peer.call(ID_PREFIX + id, new MediaStream([this.outgoingTrack]));
     if (call) this.track(id, call);
   }
 
@@ -79,7 +88,7 @@ export class VoiceMesh {
     }
     this.hangUp(id); // se ligou de novo, é porque a anterior caiu
     this.track(id, call);
-    call.answer(this.outgoingStream);
+    call.answer(new MediaStream([this.outgoingTrack]));
   }
 
   track(id, call) {

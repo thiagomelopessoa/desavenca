@@ -40,6 +40,7 @@ export class VoiceChat {
     this.context = new AudioContext();
     this.context.resume();
     this.microphone = new Microphone(this.context);
+    this.microphone.onTrackChange = (track) => this.mesh?.setOutgoingTrack(track);
     this.microphone.onLost = () => {
       this.isMuted = true;
       this.isTesting = false;
@@ -133,7 +134,7 @@ export class VoiceChat {
       const [{ VoiceMesh }, iceServers] = await Promise.all([import('./VoiceMesh.js'), loadIceServers()]);
       this.mesh = new VoiceMesh({
         playerId,
-        outgoingStream: this.microphone.outgoingStream,
+        outgoingTrack: this.microphone.outgoingTrack,
         iceServers,
         handlers: {
           shouldAccept: (id) => this.shouldAccept(id),
@@ -186,11 +187,19 @@ export class VoiceChat {
   }
 
   // Nomes de quem está por perto, separados por situação, para o painel.
+  // "Ligado" só diz que há um caminho: silent e far explicam a falta de som.
   getLinks() {
+    const now = performance.now();
+    const distances = this.getDistances();
+    const isFar = (id) => !(distances.get(id) < VOICE.hearingDistance);
+    const isHeard = (id) => this.voices.get(id)?.hasSound(now);
+    const linked = [...this.connected];
     const ids = [...(this.mesh?.calls.keys() ?? [])];
     const toNames = (list) => list.map((id) => this.getName(id));
     return {
-      connected: toNames([...this.connected]),
+      connected: toNames(linked.filter((id) => !isFar(id) && isHeard(id))),
+      silent: toNames(linked.filter((id) => !isFar(id) && !isHeard(id))),
+      far: toNames(linked.filter(isFar)),
       connecting: toNames(ids.filter((id) => !this.connected.has(id) && !this.blocked.has(id))),
       blocked: toNames([...this.blocked]),
     };
@@ -215,6 +224,8 @@ export class VoiceChat {
   // --- Atualização periódica ---
   update() {
     this.loadMesh();
+    // Pode parar sozinho ao trocar de aparelho, e aí os medidores congelam.
+    if (this.context.state !== 'running') this.context.resume().catch(() => {});
     const now = performance.now();
     this.player.isSpeaking = this.selfDetector.update(
       this.isTransmitting ? this.microphone.getLevel() : 0, now,
@@ -227,7 +238,8 @@ export class VoiceChat {
       const voice = this.voices.get(other.id);
       const volume = voice ? getProximityVolume(distances.get(other.id)) : 0;
       voice?.setVolume(volume * this.settings.volume);
-      other.isSpeaking = volume > 0 && voice.isSpeaking(now);
+      const isSpeaking = voice?.isSpeaking(now) ?? false; // mede sempre, o painel usa
+      other.isSpeaking = volume > 0 && isSpeaking;
     }
   }
 

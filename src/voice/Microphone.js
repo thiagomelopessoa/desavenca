@@ -18,29 +18,23 @@ async function requestStream(settings) {
 
 // Caminho do som:
 //   microfone → analisador (medidor)
-//   microfone → portão (ganho 0 ou 1) → outgoingStream → outros jogadores
+//   microfone → cópia da faixa (ligada ou desligada) → outros jogadores
 //
-// outgoingStream existe desde o início e nunca muda. Fica em silêncio enquanto
-// o microfone está desligado, e assim ligar, trocar de aparelho ou silenciar
-// não exige refazer nenhuma chamada.
+// A voz enviada não passa pelo AudioContext: ele pode parar (troca de fone,
+// saída de som com defeito) e ninguém mais ouviria a pessoa, sem nenhum erro.
+// Com o microfone desligado, outgoingTrack é uma faixa de silêncio.
 export class Microphone {
   constructor(context) {
     this.context = context;
     this.onLost = () => {};
+    this.onTrackChange = () => {}; // recebe a nova outgoingTrack
     this.stream = null;
     this.source = null;
     this.requestId = 0;
 
     this.analyser = context.createAnalyser();
-    this.gate = context.createGain();
-    this.gate.gain.value = 0;
-    this.output = context.createMediaStreamDestination();
-    this.output.channelCount = 1; // voz não precisa de estéreo
-    this.gate.connect(this.output);
-  }
-
-  get outgoingStream() {
-    return this.output.stream;
+    [this.silence] = context.createMediaStreamDestination().stream.getAudioTracks();
+    this.outgoingTrack = this.silence;
   }
 
   get isOpen() {
@@ -60,7 +54,10 @@ export class Microphone {
     this.stream = stream;
     this.source = this.context.createMediaStreamSource(stream);
     this.source.connect(this.analyser);
-    this.source.connect(this.gate);
+    // Uma cópia, para poder silenciar só o envio: o medidor e o teste seguem ouvindo.
+    const track = stream.getAudioTracks()[0].clone();
+    track.enabled = false; // quem liga é setTransmitting
+    this.setOutgoingTrack(track);
     // "ended" só dispara quando o aparelho some, não quando nós paramos.
     stream.getAudioTracks()[0].addEventListener('ended', () => {
       if (this.stream !== stream) return;
@@ -80,11 +77,19 @@ export class Microphone {
     this.stream?.getTracks().forEach((track) => track.stop());
     this.source = null;
     this.stream = null;
+    this.setOutgoingTrack(this.silence);
   }
 
-  // Abre e fecha em alguns milissegundos, para não estalar.
+  setOutgoingTrack(track) {
+    if (track === this.outgoingTrack) return;
+    const previous = this.outgoingTrack;
+    this.outgoingTrack = track;
+    this.onTrackChange(track);
+    if (previous !== this.silence) previous.stop();
+  }
+
   setTransmitting(isTransmitting) {
-    this.gate.gain.setTargetAtTime(isTransmitting ? 1 : 0, this.context.currentTime, 0.015);
+    if (this.outgoingTrack !== this.silence) this.outgoingTrack.enabled = isTransmitting;
   }
 
   getLevel() {

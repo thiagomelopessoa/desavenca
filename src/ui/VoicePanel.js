@@ -101,6 +101,7 @@ export class VoicePanel {
   animateMeter() {
     if (!this.dialog.open) return;
     this.meter.value = toMeter(this.voice.microphone?.getLevel() ?? 0);
+    this.refreshStatus();
     requestAnimationFrame(() => this.animateMeter());
   }
 
@@ -137,13 +138,17 @@ export class VoicePanel {
   }
 
   getStatusText() {
-    const { multiplayer, isOnline, isTesting } = this.voice;
+    const { multiplayer, isOnline, isTesting, isMuted } = this.voice;
     if (isTesting) return 'Fale: você deve se ouvir. Use fones para não dar eco.';
     if (!multiplayer.playerId) return 'A voz precisa do multiplayer conectado. O teste funciona mesmo assim.';
     if (!isOnline) return 'Procurando as vozes...';
-    const { connected, connecting, blocked } = this.voice.getLinks();
+    const { connected, silent, far, connecting, blocked } = this.voice.getLinks();
+    const hasLink = connected.length + silent.length + far.length > 0;
     const lines = [
-      connected.length && `Ligado a: ${connected.join(', ')}.`,
+      hasLink && isMuted && 'Seu microfone está desligado: ninguém ouve você.',
+      connected.length && `Recebendo som de: ${connected.join(', ')}.`,
+      silent.length && `Ligado, mas sem receber som de: ${silent.join(', ')}. Peça para conferir o microfone.`,
+      far.length && `Longe demais para ouvir: ${far.join(', ')}. Chegue mais perto.`,
       connecting.length && `Conectando com: ${connecting.join(', ')}...`,
       blocked.length && `A rede bloqueou a voz com: ${blocked.join(', ')}.`,
     ].filter(Boolean);
@@ -165,6 +170,12 @@ export class VoicePanel {
     this.test.textContent = isTesting ? 'Parar teste' : 'Testar microfone';
     this.keyButton.textContent = this.isCapturingKey ? 'Aperte uma tecla...' : getKeyName(settings.pushKey);
     this.keyButton.disabled = settings.mode !== 'push';
-    this.status.textContent = this.getStatusText();
+    this.refreshStatus();
+  }
+
+  // Só escreve quando muda, para o leitor de tela não repetir a cada quadro.
+  refreshStatus() {
+    const text = this.getStatusText();
+    if (this.status.textContent !== text) this.status.textContent = text;
   }
 }
