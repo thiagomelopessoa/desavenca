@@ -172,6 +172,54 @@
   height: 40px;
 }
 
+.editor-slots h3 {
+  margin-bottom: 8px;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.avatar-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.avatar-slot {
+  display: grid;
+  gap: 6px;
+}
+
+.avatar-slot .button-secondary {
+  padding: 4px 0;
+  font-size: 15px;
+}
+
+.slot-face {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  background: #34492f;
+  border: 3px solid var(--purple);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.slot-face:hover:not(:disabled) {
+  border-color: var(--gold-light);
+}
+
+.slot-face:disabled {
+  background: var(--night);
+  border-style: dashed;
+  cursor: default;
+}
+
+.slot-face canvas {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
 .editor-status {
   min-height: 1.4em;
   color: var(--gold-light);

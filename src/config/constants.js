@@ -86,6 +86,9 @@ export const GNOME = {
   searchMemorySize: 30,
 };
 
+// Espaços para guardar rostos no editor
+export const AVATAR_SLOTS = 3;
+
 // --- localStorage ---
 export const STORAGE_KEYS = {
   voice: 'desavenca:voice',
@@ -93,4 +96,5 @@ export const STORAGE_KEYS = {
   searches: 'desavenca:searches',
   playerName: 'desavenca:playerName',
   avatar: 'desavenca:avatar',
+  avatarSlots: 'desavenca:avatarSlots',
 };

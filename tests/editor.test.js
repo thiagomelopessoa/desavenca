@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { parseSlots } from '../src/editor/avatarFormat.js';
 import { History } from '../src/editor/History.js';
 import {
   downscale, findVisibleBounds, fitInside, quantize, toHex,
@@ -107,4 +108,15 @@ test('imagem com poucas cores passa intacta', () => {
   const colors = [[1, 2, 3], [4, 5, 6], null, [1, 2, 3]];
   assert.deepEqual(quantize(colors, 4), colors);
   assert.equal(toHex([1, 171, 255]), '#01abff');
+});
+
+test('os espaços de avatar ignoram o que não presta e têm sempre o mesmo tamanho', () => {
+  // Só o começo do PNG importa aqui: assinatura, bloco IHDR e 32 x 32.
+  const header = '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x20\0\0\0\x20';
+  const face = `data:image/png;base64,${btoa(header)}`;
+  const empty = [null, null, null];
+  assert.deepEqual(parseSlots(null, 3), empty);
+  assert.deepEqual(parseSlots('{quebrado', 3), empty);
+  assert.deepEqual(parseSlots('{"0":"x"}', 3), empty);
+  assert.deepEqual(parseSlots(JSON.stringify([null, face, 'lixo', face]), 3), [null, face, null]);
 });

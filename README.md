@@ -93,6 +93,7 @@ Abra por **Desenhar avatar** na tela inicial, ou por **Avatar** durante o jogo.
 - **Importar imagem** aceita PNG, JPG, GIF e WebP. A imagem é cortada, reduzida para caber em 32x32 e quantizada por *median cut* em até 8, 16, 24 ou 32 cores. Ela nunca sai do navegador.
 - Basta **um desenho**. O jogo espelha para o outro lado e cria o pulinho e a inclinação ao andar.
 - O avatar fica salvo no `localStorage`, como PNG em texto (data URL).
+- Há 3 espaços para guardar rostos. **Guardar** grava o desenho atual, clicar na miniatura abre, e **Salvar** é o que veste o rosto no jogo. Eles ficam só neste navegador.
 
 ## Ligar o multiplayer
 

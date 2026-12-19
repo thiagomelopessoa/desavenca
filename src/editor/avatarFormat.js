@@ -24,3 +24,17 @@ export function isValidAvatarUrl(value) {
     [0, 1, 2, 3].reduce((total, i) => total * 256 + header.charCodeAt(offset + i), 0);
   return readNumber(16) === AVATAR_SIZE && readNumber(20) === AVATAR_SIZE;
 }
+
+// Texto salvo → lista com `count` espaços. O que não servir vira null.
+export function parseSlots(text, count) {
+  let saved = null;
+  try {
+    saved = JSON.parse(text);
+  } catch {
+    // Texto estragado: começa com todos vazios.
+  }
+  return Array.from({ length: count }, (_, index) => {
+    const url = Array.isArray(saved) ? saved[index] : null;
+    return isValidAvatarUrl(url) ? url : null;
+  });
+}

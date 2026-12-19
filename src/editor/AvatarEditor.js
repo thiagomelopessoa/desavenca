@@ -1,5 +1,6 @@
 import { canvasToPixels, pixelsToCanvas } from './avatarImage.js';
 import { AvatarPreview, PREVIEW_SIZE } from './AvatarPreview.js';
+import { AvatarSlots } from './AvatarSlots.js';
 import { ColorPicker } from './ColorPicker.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { History } from './History.js';
@@ -28,6 +29,7 @@ export class AvatarEditor {
     this.strokeStart = null; // desenho antes do traço atual
     this.lastCell = null;
     this.isDiscardArmed = false;
+    this.armedSlot = null; // espaço ocupado à espera do segundo clique
 
     this.grid = new EditorCanvas(this.find('#editor-grid'), {
       onStart: (x, y) => this.startStroke(x, y),
@@ -43,6 +45,10 @@ export class AvatarEditor {
     const previews = [...this.dialog.querySelectorAll('.preview-canvas')];
     for (const canvas of previews) canvas.width = canvas.height = PREVIEW_SIZE;
     this.preview = new AvatarPreview(previews);
+    this.slots = new AvatarSlots(this.find('#avatar-slots'), {
+      onOpen: (index) => this.openSlot(index),
+      onStore: (index) => this.storeInSlot(index),
+    });
 
     this.bindControls();
   }
@@ -92,10 +98,12 @@ export class AvatarEditor {
     this.grid.resize();
     this.refresh();
     this.preview.start();
+    this.slots.load();
   }
 
   requestClose() {
-    const hasChanges = !areEqual(this.pixels, this.original);
+    // Guardado em um espaço também não se perde.
+    const hasChanges = !areEqual(this.pixels, this.original) && !this.slots.has(this.pixels);
     if (hasChanges && !this.isDiscardArmed) {
       this.setStatus('Este rosto ainda não foi gravado. Volte de novo para abandoná-lo.');
       this.isDiscardArmed = true;
@@ -112,6 +120,34 @@ export class AvatarEditor {
     this.onSave(pixelsToCanvas(this.pixels));
     this.original = this.pixels;
     this.dialog.close();
+  }
+
+  // --- Espaços ---
+  openSlot(index) {
+    if (this.grid.isDrawing) return;
+    this.replaceDrawing([...this.slots.faces[index]]);
+    this.setStatus(`Rosto do espaço ${index + 1} aberto. Aperte Salvar para usá-lo.`);
+  }
+
+  storeInSlot(index) {
+    if (this.grid.isDrawing) return;
+    if (isEmpty(this.pixels)) {
+      this.setStatus('Não há rosto para guardar. Desenhe alguma coisa.', true);
+      return;
+    }
+    const face = this.slots.faces[index];
+    const isReplacing = face && !areEqual(face, this.pixels);
+    if (isReplacing && this.armedSlot !== index) {
+      this.setStatus(`O espaço ${index + 1} já tem um rosto. Aperte Trocar para substituí-lo.`);
+      this.armedSlot = index;
+      this.slots.setArmed(index);
+      return;
+    }
+    if (this.slots.store(index, this.pixels)) {
+      this.setStatus(`Rosto guardado no espaço ${index + 1}. Aperte Salvar para usá-lo.`);
+    } else {
+      this.setStatus('Este navegador não deixou guardar o rosto.', true);
+    }
   }
 
   // --- Traços ---
@@ -219,10 +255,12 @@ export class AvatarEditor {
     this.status.textContent = message;
     this.status.classList.toggle('is-error', isError);
     this.isDiscardArmed = false;
+    this.armedSlot = null;
+    this.slots.setArmed(null);
   }
 
   refreshDrawing() {
-    if (this.isDiscardArmed) this.setStatus('');
+    if (this.isDiscardArmed || this.armedSlot !== null) this.setStatus('');
     this.grid.pixels = this.pixels;
     this.grid.draw();
     this.preview.setImage(pixelsToCanvas(this.pixels));
